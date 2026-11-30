@@ -4,10 +4,12 @@
 import json
 
 from dependency_injector.wiring import inject, Provide
+from django.db.models import Prefetch
 from django.forms import model_to_dict
 from rest_framework.exceptions import NotFound
 
 from boot_infrastructure.context.user_session_context import UserSession
+from ifrs_metrics_engine.apps.dataset.models import ProjectDataset
 from ifrs_metrics_engine.apps.project.models import Project, ProjectsRequest, ProjectSerializer
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.apps.workspace.workspace_service import WorkspaceService
@@ -71,7 +73,19 @@ class ProjectService:
 
 
     def get_workspace_projects(self, workspace_id):
-        return Project.objects.filter(workspace__workspace_id=workspace_id)
+        return (
+            Project.objects.filter(workspace__workspace_id=workspace_id)
+            .select_related("created_by", "workspace")
+            .prefetch_related(
+                Prefetch(
+                    "project_datasets",
+                    queryset=ProjectDataset.objects.filter(active=True).select_related(
+                        "dataset_version__dataset",
+                        "dataset_version__blob",
+                    ),
+                )
+            )
+        )
 
 
     def ifrs_standard_formatting_templates(self,ifrs_standard):

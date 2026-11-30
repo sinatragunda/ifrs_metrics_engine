@@ -1,46 +1,227 @@
-# Created by Sinatra Gunda 
+# Created by Sinatra Gunda
 # Created at 30/11/2026 10:41
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
+import hashlib
+import os
+import tempfile
+
 from dependency_injector.wiring import Provide, inject
 
-from ifrs_metrics_engine.apps.dataset.models import S3UploadFileRequest, Dataset, Blob
+from boot_infrastructure.exceptions.custom_exceptions import InternalServerError
+from ifrs_metrics_engine.apps.dataset.models import (
+    S3UploadFileRequest,
+    Dataset,
+    Blob,
+    DatasetSerializer,
+    BlobSerializer,
+    DatasetVersionSerializer,
+    ProjectDatasetSerializer,
+)
 from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.utils.annotations import atomic_op
+from ifrs_metrics_engine.utils.choices import S3_BUCKET_TYPE, DATASET_VERSION_KIND, PROJECT_DATASET_ROLE
+from ifrs_metrics_engine.utils.context_util import get_serialization_context
 from ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service import CloudFareR2StorageService
 from ifrs_metrics_engine.utils.helper_dtos import S3File
+
+BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
 
 
 class DatasetService:
 
     @inject
-    def __init__(self,cloudfare_storage_service : CloudFareR2StorageService = Provide['cloudfare_storage_service'],):
+    def __init__(self, cloudfare_storage_service: CloudFareR2StorageService = Provide["cloudfare_storage_service"]):
         self.cloudfare_storage_service = cloudfare_storage_service
 
     @atomic_op
-    def upload_file(self ,s3_file_request : S3UploadFileRequest):
+    def upload_file(self, s3_file_request: S3UploadFileRequest):
+        file_path = None
+        try:
+            s3_file_request.is_valid(raise_exception=True)
+            project = s3_file_request.validated_data["project"]
+            workspace = project.workspace
+            file = s3_file_request.validated_data["file"]
+            ifrs_formatting_template = s3_file_request.validated_data["ifrs_formatting_template"]
+            column_mapping = s3_file_request.validated_data["column_mapping"]
 
-        s3_file_request.is_valid(raise_exception=True)
-        project  = s3_file_request.validated_data['project']
-        workspace = project.workspace
-        file = s3_file_request.validated_data['file']
+            file_path = self.__create_temporary_file(file)
+            sha256 = self.__file_sha256(file_path)
 
-        workspace_user : Users =  workspace.created_by
+            workspace_user: Users = workspace.created_by
+            if workspace_user.email is None:
+                raise InternalServerError("User email is not defined")
 
-        s3file  = S3File(
-            file_path = file.name,
-            bucket_name=workspace_user.email,
-            file_name=file.name,
-        )
+            folder_and_file = f"{workspace_user.email}/{file.name}"
+            s3file = S3File(
+                file_path=file_path,
+                file_name=folder_and_file,
+            )
+            self.cloudfare_storage_service.upload_file(s3file)
 
-        cloud_fare_upload =  self.cloudfare_storage_service.upload_file(s3file)
+            context = get_serialization_context()
 
-        dataset = Dataset(workspace=workspace ,name = workspace.name)
-        dataset.save()
+            # Dataset is unique per project + IFRS template name.
+            dataset = Dataset.objects.filter(project=project, name=ifrs_formatting_template).first()
+            latest_version = None
 
+            if dataset:
+                latest_version = dataset.versions.order_by("-created_at").first()
+            else:
+                dataset_serializer = DatasetSerializer(
+                    data={
+                        "workspace": workspace.id,
+                        "project": project.id,
+                        "name": ifrs_formatting_template,
+                    },
+                    context=context,
+                )
+                dataset_serializer.is_valid(raise_exception=True)
+                dataset = dataset_serializer.save()
 
-        file_blob  = Blob(size=file.size,
-             sha256=file.sha256,
-             project=project,
-             dataset=dataset)
+            blob = Blob.objects.filter(sha256=sha256).first()
+            if not blob:
+                blob_serializer = BlobSerializer(
+                    data={
+                        "size": file.size,
+                        "sha256": sha256,
+                        "storage_path": folder_and_file,
+                        "s3_bucket_type": S3_BUCKET_TYPE.CLOUD_FARE,
+                    },
+                    context=context,
+                )
+                blob_serializer.is_valid(raise_exception=True)
+                blob = blob_serializer.save()
 
-        return None
+            version_data = {
+                "kind": DATASET_VERSION_KIND.UPLOAD,
+                "label": file.name,
+                "blob": blob.id,
+                "dataset": dataset.id,
+                "column_mapping" : column_mapping
+            }
+            if latest_version:
+                version_data["parent"] = latest_version.id
+
+            dataset_version_serializer = DatasetVersionSerializer(data=version_data, context=context)
+            dataset_version_serializer.is_valid(raise_exception=True)
+            dataset_version = dataset_version_serializer.save()
+
+            project_dataset_serializer = ProjectDatasetSerializer(
+                data={
+                    "project": project.id,
+                    "dataset_version": dataset_version.id,
+                    "role_in_analysis": PROJECT_DATASET_ROLE.INPUT,
+                },
+                context=context,
+            )
+            project_dataset_serializer.is_valid(raise_exception=True)
+            return project_dataset_serializer.save()
+        except Exception as e:
+            print(e)
+            raise e
+        finally:
+            if file_path and os.path.exists(file_path):
+                (os.remove(file_path))
+
+    @atomic_op
+    def update_file(self, s3_file_request: S3UploadFileRequest):
+        file_path = None
+        try:
+            s3_file_request.is_valid(raise_exception=True)
+            project = s3_file_request.validated_data["project"]
+            workspace = project.workspace
+            file = s3_file_request.validated_data["file"]
+            ifrs_formatting_template = s3_file_request.validated_data["ifrs_formatting_template"]
+            column_mapping = s3_file_request.validated_data["column_mapping"]
+
+            file_path = self.__create_temporary_file(file)
+            sha256 = self.__file_sha256(file_path)
+
+            workspace_user: Users = workspace.created_by
+            if workspace_user.email is None:
+                raise InternalServerError("User email is not defined")
+
+            folder_and_file = f"{workspace_user.email}/{file.name}"
+            s3file = S3File(
+                file_path=file_path,
+                file_name=folder_and_file,
+            )
+            self.cloudfare_storage_service.upload_file(s3file)
+
+            context = get_serialization_context()
+
+            # Dataset is unique per project + IFRS template name.
+            dataset = Dataset.objects.filter(project=project, name=ifrs_formatting_template).first()
+            latest_version = None
+
+            if dataset:
+                latest_version = dataset.versions.order_by("-created_at").first()
+            else:
+                dataset_serializer = DatasetSerializer(
+                    data={
+                        "workspace": workspace.id,
+                        "project": project.id,
+                        "name": ifrs_formatting_template,
+                    },
+                    context=context,
+                )
+                dataset_serializer.is_valid(raise_exception=True)
+                dataset = dataset_serializer.save()
+
+            blob = Blob.objects.filter(sha256=sha256).first()
+            if not blob:
+                blob_serializer = BlobSerializer(
+                    data={
+                        "size": file.size,
+                        "sha256": sha256,
+                        "storage_path": folder_and_file,
+                        "s3_bucket_type": S3_BUCKET_TYPE.CLOUD_FARE,
+                    },
+                    context=context,
+                )
+                blob_serializer.is_valid(raise_exception=True)
+                blob = blob_serializer.save()
+
+            version_data = {
+                "kind": DATASET_VERSION_KIND.UPLOAD,
+                "label": file.name,
+                "blob": blob.id,
+                "dataset": dataset.id,
+                "column_mapping" : column_mapping
+            }
+            if latest_version:
+                version_data["parent"] = latest_version.id
+
+            dataset_version_serializer = DatasetVersionSerializer(data=version_data, context=context)
+            dataset_version_serializer.is_valid(raise_exception=True)
+            dataset_version = dataset_version_serializer.save()
+
+            project_dataset_serializer = ProjectDatasetSerializer(
+                data={
+                    "project": project.id,
+                    "dataset_version": dataset_version.id,
+                    "role_in_analysis": PROJECT_DATASET_ROLE.INPUT,
+                },
+                context=context,
+            )
+            project_dataset_serializer.is_valid(raise_exception=True)
+            return project_dataset_serializer.save()
+        except Exception as e:
+            print(e)
+            raise e
+        finally:
+            if file_path and os.path.exists(file_path):
+                os.remove(file_path)
+
+    def __create_temporary_file(self, file):
+        with tempfile.NamedTemporaryFile(delete=False) as temporary_file:
+            for chunk in file.chunks():
+                temporary_file.write(chunk)
+            return temporary_file.name
+
+    def __file_sha256(self, file_path):
+        digest = hashlib.sha256()
+        with open(file_path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+        return digest.hexdigest()

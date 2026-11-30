@@ -52,9 +52,52 @@ class ProjectResponseSerializer(serializers.ModelSerializer):
     ifrsStandard = serializers.CharField(source="ifrs_standard", read_only=True)
     createdAt = serializers.DateTimeField(read_only=True ,source="created_at")
     ownerId = serializers.CharField(read_only=True ,source="created_by.auth_user_id")
+    files = serializers.SerializerMethodField()
+
     class Meta:
         model = Project
         fields = '__all__'
+
+    def get_files(self, obj):
+        # Only ProjectDataset rows for this project (never workspace-wide datasets).
+        latest_by_dataset = {}
+
+        for project_dataset in obj.project_datasets.all():
+            if project_dataset.project_id != obj.id:
+                continue
+
+            version = project_dataset.dataset_version
+            dataset = version.dataset
+            current = latest_by_dataset.get(dataset.id)
+
+            if current is None or version.created_at > current["version"].created_at:
+                latest_by_dataset[dataset.id] = {
+                    "project_dataset": project_dataset,
+                    "version": version,
+                    "dataset": dataset,
+                }
+
+        files = []
+        for entry in latest_by_dataset.values():
+            version = entry["version"]
+            dataset = entry["dataset"]
+            project_dataset = entry["project_dataset"]
+            blob = version.blob
+            files.append({
+                "datasetId": dataset.id,
+                "datasetName": dataset.name,
+                "roleInAnalysis": project_dataset.role_in_analysis,
+                "versionId": version.id,
+                "label": version.label,
+                "kind": version.kind,
+                "createdAt": version.created_at,
+                "sha256": blob.sha256,
+                "size": blob.size,
+                "storagePath": blob.storage_path,
+            })
+
+        files.sort(key=lambda item: item["datasetName"])
+        return files
 
 
 class ProjectTemplateSerializer(serializers.Serializer):

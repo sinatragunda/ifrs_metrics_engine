@@ -7,5 +7,4 @@ from dataclasses import dataclass
 @dataclass
 class S3File:
     file_name: str
-    bucket_name: str
     file_path: str

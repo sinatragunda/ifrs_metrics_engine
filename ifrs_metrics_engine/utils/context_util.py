@@ -25,6 +25,10 @@ def get_session_user(throws = True)-> UserSession:
 
     return user_data
 
+def get_serialization_context():
+    return {
+        'created_by' : get_session_user().user_model,
+    }
 
 def generate_model_id(key):
     return f'{key}{uuid.uuid4().hex}'

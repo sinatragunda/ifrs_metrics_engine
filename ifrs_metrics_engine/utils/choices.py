@@ -50,6 +50,8 @@ class ANALYSIS_RUN_STATUS(models.TextChoices):
     SUPERSEDED = "SUPERSEDED", "Superseded"
     REVERSED = "REVERSED", "Reversed"
 
+class PROJECT_DATASET_ROLE(models.TextChoices):
+    INPUT = "INPUT", "Input"
 
 class POSTING_BATCH_STATUS(models.TextChoices):
     DRAFT = "DRAFT", "Draft"
@@ -58,4 +60,8 @@ class POSTING_BATCH_STATUS(models.TextChoices):
 
 
 class IFRS_9_FORMATTING_TEMPLATES(models.TextChoices):
-    LOANS_TAPE = "LOANS_TAPE", "Loans Tape"
+    LOAN_TAPE = "loan_tape", "Loan Tape"
+    DEFAULT_HISTORY =  "default_history", "Default History"
+
+class IFRS_16_FORMATTING_TEMPLATES(models.TextChoices):
+    LEASES = "lease", "Leases"

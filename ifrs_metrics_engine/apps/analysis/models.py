@@ -1,4 +1,5 @@
 from django.db import models
+from rest_framework import serializers
 
 from ifrs_metrics_engine.apps.dataset.models import DatasetVersion
 from ifrs_metrics_engine.apps.project.models import Project
@@ -146,3 +147,51 @@ class JournalLine(BaseEntity):
 
     def __str__(self):
         return self.account
+
+
+class ReportingPeriodSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ReportingPeriod
+        fields = "__all__"
+
+
+class AssumptionSetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AssumptionSet
+        fields = "__all__"
+
+
+class AlgorithmSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Algorithm
+        fields = "__all__"
+
+
+class AnalysisRunSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AnalysisRun
+        fields = "__all__"
+
+
+class ResultSetSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResultSet
+        fields = "__all__"
+
+
+class ResultLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ResultLine
+        fields = "__all__"
+
+
+class PostingBatchSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PostingBatch
+        fields = "__all__"
+
+
+class JournalLineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = JournalLine
+        fields = "__all__"
