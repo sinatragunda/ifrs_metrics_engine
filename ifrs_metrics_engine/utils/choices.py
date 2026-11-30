@@ -7,21 +7,55 @@ from django.db import models
 
 
 class ACCESS_SCOPES(models.TextChoices):
-    ADMIN = 'admin'
-    VIEWER = 'viewer'
-    EDITOR = 'editor'
-    READ_WRITE = 'read_write'
+    ADMIN = "ADMIN", "Admin"
+    VIEWER = "VIEWER", "Viewer"
+    EDITOR = "EDITOR", "Editor"
+    READ_WRITE = "READ_WRITE", "Read Write"
 
 
 class IFRS_STANDARD(models.TextChoices):
-    IFRS_9 = "ifrs_9", "IFRS 9"
-    IFRS_15 = "ifrs_15", "IFRS 15"
-    IFRS_16 = "ifrs_16", "IFRS 16"
-    IFRS_17 = "ifrs_17", "IFRS 17"
+    IFRS_9 = "IFRS_9", "IFRS 9"
+    IFRS_15 = "IFRS_15", "IFRS 15"
+    IFRS_16 = "IFRS_16", "IFRS 16"
+    IFRS_17 = "IFRS_17", "IFRS 17"
 
 
 class INVITATION_STATUS(models.TextChoices):
-    PENDING = "pending", "Pending"
-    ACCEPTED = "accepted", "Accepted"
-    EXPIRED = "expired", "Expired"
-    REVOKED = "revoked", "Revoked"
+    PENDING = "PENDING", "Pending"
+    ACCEPTED = "ACCEPTED", "Accepted"
+    EXPIRED = "EXPIRED", "Expired"
+    REVOKED = "REVOKED", "Revoked"
+
+
+class REPORTING_PERIOD_STATUS(models.TextChoices):
+    OPEN = "OPEN", "Open"
+    LOCKED = "LOCKED", "Locked"
+    CLOSED = "CLOSED", "Closed"
+
+
+class DATASET_VERSION_KIND(models.TextChoices):
+    UPLOAD = "UPLOAD", "Upload"
+    DERIVED = "DERIVED", "Derived"
+
+class S3_BUCKET_TYPE(models.TextChoices):
+    CLOUD_FARE = "cloud_fare", "Cloud Fare"
+    CONTABO = "contabo", "Contabo"
+
+class ANALYSIS_RUN_STATUS(models.TextChoices):
+    QUEUED = "QUEUED", "Queued"
+    RUNNING = "RUNNING", "Running"
+    COMPLETE = "COMPLETE", "Complete"
+    FAILED = "FAILED", "Failed"
+    POSTED = "POSTED", "Posted"
+    SUPERSEDED = "SUPERSEDED", "Superseded"
+    REVERSED = "REVERSED", "Reversed"
+
+
+class POSTING_BATCH_STATUS(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    POSTED = "POSTED", "Posted"
+    REVERSED = "REVERSED", "Reversed"
+
+
+class IFRS_9_FORMATTING_TEMPLATES(models.TextChoices):
+    LOANS_TAPE = "LOANS_TAPE", "Loans Tape"

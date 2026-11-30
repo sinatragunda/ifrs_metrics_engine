@@ -36,6 +36,13 @@ def projects_template(request, format = 'json'):
 
 @api_view(['GET'])
 @inject
+def ifrs_standard_formatting_template(request,ifrs_standard ,project_service : ProjectService = Provide['project_service']):
+    template = project_service.ifrs_standard_formatting_templates(ifrs_standard)
+    return JsonResponse(template ,status = status.HTTP_200_OK ,safe = False)
+
+
+@api_view(['GET'])
+@inject
 def get_workspace_projects(request,workspace_id, project_service : ProjectService = Provide['project_service']):
     projects = project_service.get_workspace_projects(workspace_id)
     serializer = ProjectResponseSerializer(projects, many=True)

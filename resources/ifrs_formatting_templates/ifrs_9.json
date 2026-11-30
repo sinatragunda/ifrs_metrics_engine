@@ -1,0 +1,26 @@
+{
+    "id": "loan_tapes",
+    "name": "Loan Tapes",
+    "fields":[
+        {
+            "key": "loan_id",
+            "name": "Loan ID"
+        },
+        {
+            "key": "orignation_date",
+            "name": "Orignation Date"
+        },
+        {
+            "key": "interest_rate",
+            "name":"Interest Rate"
+        },
+        {
+            "key": "principal",
+            "name":"Principal"
+        },
+        {
+            "key": "total_charges",
+            "name":"Total Charges"
+        }
+    ]
+}

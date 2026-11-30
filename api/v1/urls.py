@@ -3,8 +3,9 @@ from django.urls import include ,path
 
 from api.v1.root_view import api_root
 from api.webhooks.clerk_webhooks import webhooks_handler
+from ifrs_metrics_engine.apps.dataset.views import upload_project_file
 from ifrs_metrics_engine.apps.invitation.views import invitations, confirm_invitation
-from ifrs_metrics_engine.apps.project.views import projects_template, projects_view, get_workspace_projects
+from ifrs_metrics_engine.apps.project.views import projects_template, projects_view, get_workspace_projects, ifrs_standard_formatting_template
 from ifrs_metrics_engine.apps.users.views import user_root_view
 from ifrs_metrics_engine.apps.workspace.views import workspaces_route, get_workspace_members
 
@@ -16,7 +17,9 @@ urlpatterns = [
     path("workspace/<str:workspace_id>/projects" ,get_workspace_projects ,name ="Get Workspace Projects"),
     path("invitation/" ,invitations ,name ="CRUD Invitations"),
     path("confirm_invitation" ,confirm_invitation ,name ="Confirm Invitations"),
+    path("datasets/upload" , upload_project_file ,name = "Upload project files"),
     path("webhooks" ,webhooks_handler ,name = "Webhooks Handler Mainly From Clerk"),
     path("projects" ,projects_view ,name = "Projects Root View"),
-    path("projects/template" ,projects_template  ,name="Get Projects Template")
+    path("projects/template" ,projects_template  ,name="Get Projects Template"),
+    path("projects/<str:ifrs_standard>/formatting-template" ,ifrs_standard_formatting_template  ,name="IFRS Standard Formatting Template"),
 ]

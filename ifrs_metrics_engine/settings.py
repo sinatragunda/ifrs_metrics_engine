@@ -51,6 +51,8 @@ INSTALLED_APPS = [
     "ifrs_metrics_engine.apps.invitation.InvitationConfig",
     "ifrs_metrics_engine.apps.users.apps.UsersConfig",
     "ifrs_metrics_engine.apps.project.ProjectConfig",
+    "ifrs_metrics_engine.apps.dataset.DatasetConfig",
+    "ifrs_metrics_engine.apps.analysis.AnalysisConfig",
     "ifrs_metrics_engine.apps.workspace.WorkspaceConfig",
     "boot_infrastructure.IfrsBootInfrastuctureApp",
 ]

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from boot_infrastructure.context.user_session_context import user_session_context_var, UserSession
 from boot_infrastructure.exceptions.custom_exceptions import NotAuthenticated, NotAuthenticatedWithLoginRequirement
+from ifrs_metrics_engine import settings
 
 
 def get_clerk_secret_key():
@@ -29,7 +30,7 @@ def generate_model_id(key):
     return f'{key}{uuid.uuid4().hex}'
 
 def get_resources_folder():
-    print(__file__)
-    base_dir = Path(__file__).resolve().parent
-    print(base_dir)
+
+    base_dir = settings.BASE_DIR
+    print('base dir' ,base_dir)
     return f'{base_dir}\\resources'

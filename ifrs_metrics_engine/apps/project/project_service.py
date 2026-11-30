@@ -9,13 +9,11 @@ from rest_framework.exceptions import NotFound
 
 from boot_infrastructure.context.user_session_context import UserSession
 from ifrs_metrics_engine.apps.project.models import Project, ProjectsRequest, ProjectSerializer
-from ifrs_metrics_engine.apps.users.user_service import UserService
-from ifrs_metrics_engine.apps.workspace import workspace_service
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.apps.workspace.workspace_service import WorkspaceService
 from ifrs_metrics_engine.utils.annotations import atomic_op
-from ifrs_metrics_engine.utils.choices import IFRS_STANDARD, ACCESS_SCOPES
-from ifrs_metrics_engine.utils.context_util import get_session_user
+from ifrs_metrics_engine.utils.choices import IFRS_STANDARD, ACCESS_SCOPES, IFRS_9_FORMATTING_TEMPLATES
+from ifrs_metrics_engine.utils.context_util import get_session_user, get_resources_folder
 
 
 class ProjectService:
@@ -73,4 +71,39 @@ class ProjectService:
 
 
     def get_workspace_projects(self, workspace_id):
-        return Project.objects.filter(workspace_id=workspace_id)
+        return Project.objects.filter(workspace__workspace_id=workspace_id)
+
+
+    def ifrs_standard_formatting_templates(self,ifrs_standard):
+        try:
+            values = None
+            filename = None
+            base_dir = get_resources_folder()
+            ifrs_standard = IFRS_STANDARD(ifrs_standard)
+            if ifrs_standard:
+                filename = f'{base_dir}\\ifrs_formatting_templates\\{str(ifrs_standard).lower()}.json'
+                print(filename)
+            match ifrs_standard:
+                case IFRS_STANDARD.IFRS_9:
+                    values = IFRS_9_FORMATTING_TEMPLATES.choices
+                case _:
+                    values = []
+
+            if values is not None:
+                 values = [{
+                    'id': index ,
+                    'code': val[0],
+                    'value':val[1]
+                } for index, val in enumerate(values)]
+
+            with open(filename) as json_file:
+                data = json.load(json_file)
+                print(data)
+
+            return {
+                'templates': values,
+                'records': data,
+            }
+
+        except Exception as e:
+            raise NotFound(f"IFRS_9_FORMATTING_TEMPLATES does not exist")
