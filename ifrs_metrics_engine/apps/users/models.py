@@ -8,10 +8,11 @@ from ifrs_metrics_engine.utils import BaseEntity
 # Create your models here.
 
 class Users(BaseEntity):
-    auth_user_id = models.CharField(editable=False ,unique=True)
+
+    clerk_user_id = models.CharField(editable=False, unique=True,null=False)
     display_name = models.CharField(max_length=100)
-    email = models.CharField(max_length=100 ,null=False)
-    username = models.CharField(editable=False ,max_length=100 ,null=False)
+    email = models.EmailField(max_length=100 ,null=False ,unique=True)
+    username = models.CharField(editable=False ,max_length=100 ,null=False ,unique=True)
     db_table = 'users'
 
 class UserSerializer(serializers.ModelSerializer):

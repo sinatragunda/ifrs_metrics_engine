@@ -15,17 +15,19 @@ Being in a workspace and having access to a project are separate grants. `Worksp
 ```mermaid
 classDiagram
 direction LR
+
 class User {
   +uuid id
   +string email
   +bool verified
 }
+
 class Workspace {
   +uuid id
   +string name
   +uuid owner_user_id
-  +uuid subscription_id
 }
+
 class WorkspaceMember {
   +uuid user_id
   +uuid workspace_id
@@ -61,42 +63,48 @@ class InvitationProject {
   +uuid invitation_id
   +uuid project_id
 }
+
 class Plan {
   +uuid id
   +string name
   +enum type
   +int duration_days
-  +decimal price
-  +string currency
   +json limits
 }
+
 class Subscription {
   +uuid id
   +uuid owner_user_id
   +uuid plan_id
   +enum status
-  +datetime started_at
   +datetime period_start
   +datetime period_end
   +datetime grace_until
   +datetime canceled_at
 }
+
+
 class Invoice {
   +uuid id
-  +uuid subscription_id
   +string number
   +decimal amount
+  +decimal tax
   +string currency
   +enum status
   +date issued_on
   +date due_on
+  +string checkout_id
 }
+
 class InvoiceLine {
   +uuid invoice_id
   +string description
   +decimal quantity
   +decimal unit_price
+  +uuid tax_id
+  +uuid subscription_id 
 }
+
 class Payment {
   +uuid id
   +uuid invoice_id
@@ -107,6 +115,7 @@ class Payment {
   +string failure_reason
   +datetime attempted_at
 }
+
 class UsageEvent {
   +uuid id
   +uuid subscription_id
@@ -115,6 +124,7 @@ class UsageEvent {
   +decimal quantity
   +datetime at
 }
+
 class AuditEvent {
   +uuid id
   +string action
@@ -132,9 +142,8 @@ Workspace "1" --> "*" Invitation
 Invitation "1" --> "*" InvitationProject
 InvitationProject "*" --> "1" Project
 
-Plan "1" --> "*" Subscription
-Subscription "1" --> "*" Workspace
-Subscription "1" --> "*" Invoice
+Plan "1" --> "1" Subscription
+Subscription "1" --> "1" InvoiceLine
 Invoice "1" --> "*" InvoiceLine
 Invoice "1" --> "1..*" Payment
 Subscription "1" --> "*" UsageEvent
@@ -177,16 +186,19 @@ class Project {
   +enum ifrs_standard
   +bool archived
 }
+
 class ReportingPeriod {
   +uuid id
   +date start
   +date end
   +enum status
 }
+
 class Dataset {
   +uuid id
   +string name
 }
+
 class DatasetVersion {
   +uuid id
   +string label
@@ -194,26 +206,36 @@ class DatasetVersion {
   +uuid parent_version_id
   +datetime created_at
 }
+
 class Blob {
   +string sha256
   +long size
   +string storage_path
 }
+
+class DatasetColumnMapping {
+   +json mappings 
+   +uuid project_dataset_id
+}
+
 class ProjectDataset {
   +uuid project_id
   +uuid dataset_version_id
   +string role_in_analysis
 }
+
 class AssumptionSet {
   +uuid id
   +string name
   +json values
 }
+
 class Algorithm {
   +string code
   +string version
   +enum ifrs_standard
 }
+
 class AnalysisRun {
   +uuid id
   +json parameters

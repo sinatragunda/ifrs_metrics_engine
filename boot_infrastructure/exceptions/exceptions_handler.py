@@ -6,8 +6,6 @@ from rest_framework.views import exception_handler
 
 def custom_exception_handler(exc, context):
 
-    print("are we handling this exception")
-
     response = exception_handler(exc, context)
 
     if response is not None:
@@ -16,5 +14,7 @@ def custom_exception_handler(exc, context):
             'errors': getattr(exc ,'default_code' ,'error'),
             'message': response.data.get('message',str(exc))
         }
+
+    print("executed custom exception handler ",response.__str__())
 
     return response

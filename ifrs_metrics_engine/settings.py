@@ -53,6 +53,8 @@ INSTALLED_APPS = [
     "ifrs_metrics_engine.apps.project.ProjectConfig",
     "ifrs_metrics_engine.apps.dataset.DatasetConfig",
     "ifrs_metrics_engine.apps.analysis.AnalysisConfig",
+    "billing.BillingConfig",
+    "ifrs_metrics_engine.apps.audit.AuditConfig",
     "ifrs_metrics_engine.apps.workspace.WorkspaceConfig",
     "boot_infrastructure.IfrsBootInfrastuctureApp",
 ]
@@ -91,7 +93,11 @@ ROOT_URLCONF = "ifrs_metrics_engine.urls"
 AUTH_EXEMPT_URIS = [
     r"^$",                 # /
     r"^auth/login/?$",    # /users/login
+    r"^auth/logout/?$",    # /auth/logout
     r"^payments/success/?$",    # /users/login
+    r"^payments/error/?$",    # /users/login
+    r"^billing/confirm-payment/?$",    # /billing/confirm-payment
+    r"^billing/webhooks/?$",    # /billing/webhooks
     r"^webhooks/?$",    # /users/login
     r"^confirm_invitation/?$",        # /plugins
 ]

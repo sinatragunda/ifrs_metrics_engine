@@ -4,6 +4,7 @@ from django.db.models import Choices
 from rest_framework import serializers
 from django.db import models
 
+from billing.models import Subscription
 from ifrs_metrics_engine.apps.workspace.workspace_query_set import WorkspaceQuerySet
 from ifrs_metrics_engine.utils import BaseEntity
 from ifrs_metrics_engine.utils.choices import ACCESS_SCOPES, IFRS_STANDARD, INVITATION_STATUS
@@ -14,7 +15,6 @@ class Workspace(BaseEntity):
     name = models.CharField(null=False)
     workspace_id = models.CharField(null=False ,default=generate_model_id('workspace') ,unique=True)
     user_id = models.CharField() # this is an external user id from our external auth system .
-
     objects = WorkspaceQuerySet.as_manager()
     db_table = 'workspace'
 

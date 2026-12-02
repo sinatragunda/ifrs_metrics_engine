@@ -51,7 +51,7 @@ class ClerkAuthenticationMiddleware:
                         user_data = client_clerk.users.get(user_id = user_id)
                         request.client_data = user_data
                         self.__set_user_session(user_data)
-                        user_entity = user_service.find_user_by_auth_id(user_id ,True)
+                        user_entity = user_service.find_user_by_clerk_id(user_id ,True)
                         self.__update_user_session(user_entity)
 
                     return self.get_response(request)
@@ -72,7 +72,7 @@ class ClerkAuthenticationMiddleware:
     def __set_user_session(self, user_data):
 
         user_session = {
-            'auth_user_id': user_data.id,
+            'clerk_user_id': user_data.id,
             'username': user_data.username,
             'firstname': user_data.first_name,
             'lastname': user_data.last_name,

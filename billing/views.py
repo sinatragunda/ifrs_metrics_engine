@@ -1,0 +1,40 @@
+from dependency_injector.wiring import Provide, inject
+from rest_framework import status
+from rest_framework.decorators import api_view
+
+from api.api_utils import json_response
+from billing.billing_service import BillingService
+from billing.models import (
+    BillingHistorySerializer,
+    BillingDetailSerializer,
+    ActiveSubscriptionStatusSerializer,
+)
+
+
+@api_view(["POST"])
+def confirm_payment(request, format="json"):
+    pass
+
+
+@api_view(["GET"])
+@inject
+def billing_history(request, billing_service: BillingService = Provide["billing_service"]):
+    invoices = billing_service.get_billing_history()
+    serializer = BillingHistorySerializer(invoices, many=True)
+    return json_response(serializer, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@inject
+def billing_detail(request, invoice_id, billing_service: BillingService = Provide["billing_service"]):
+    invoice = billing_service.get_billing_detail(invoice_id)
+    serializer = BillingDetailSerializer(invoice, many=False)
+    return json_response(serializer, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@inject
+def active_subscription_status(request, billing_service: BillingService = Provide["billing_service"]):
+    status_payload = billing_service.get_active_subscription_status()
+    serializer = ActiveSubscriptionStatusSerializer(status_payload)
+    return json_response(serializer, status=status.HTTP_200_OK)

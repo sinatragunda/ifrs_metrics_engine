@@ -19,15 +19,13 @@ WEBHOOK_SECRET = os.environ.get('CLERK_SIGNING_SECRET')
 @api_view(['POST'])
 def webhooks_handler(request):
     try:
-        print("webhook user creation event")
+
         from ifrs_metrics_engine.apps.users.user_service import UserService
 
         user_service : UserService= Container.user_service()
-
         webhook = Webhook(WEBHOOK_SECRET)
 
-        body  = request.body
-
+        body = request.body
         webhook.verify(body,request.headers)
         event = json.loads(body)
 
@@ -35,6 +33,7 @@ def webhooks_handler(request):
         data = event['data']
 
         print(body)
+        print(data)
 
         if event_type == 'user.created':
             user_service.create_user_webhook(data)

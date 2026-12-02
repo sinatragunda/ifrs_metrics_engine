@@ -39,7 +39,7 @@ def confirm_invitation(request ,invitation_service : InvitationService = Provide
 
 
 def get_invitations(invitation_service : InvitationService):
-    user_id = get_session_user().auth_user_id
+    user_id = get_session_user().clerk_user_id
     invitations = invitation_service.get_invitations(user_id)
     seralizer = InvitationSerializer(invitations , many=True)
     return JsonResponse(seralizer.data, status=status.HTTP_200_OK)
@@ -48,7 +48,7 @@ def send_invitation(request ,invitation_service : InvitationService):
 
     user_session = get_session_user()
 
-    invitation_request = InvitationRequest(invites = request.data,user_id = user_session.auth_user_id)
+    invitation_request = InvitationRequest(invites = request.data,user_id = user_session.clerk_user_id)
 
     print('invitation request data',invitation_request)
 

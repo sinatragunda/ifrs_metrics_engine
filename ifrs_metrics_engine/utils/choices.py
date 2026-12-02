@@ -65,3 +65,33 @@ class IFRS_9_FORMATTING_TEMPLATES(models.TextChoices):
 
 class IFRS_16_FORMATTING_TEMPLATES(models.TextChoices):
     LEASES = "lease", "Leases"
+
+
+class PLAN_TYPE(models.TextChoices):
+    TRIAL = "TRIAL", "Trial"
+    DEMO = "DEMO", "Demo"
+    PAID = "PAID", "Paid"
+
+
+class SUBSCRIPTION_STATUS(models.TextChoices):
+    TRIALING = "TRIALING", "Trialing"
+    ACTIVE = "ACTIVE", "Active"
+    PAST_DUE = "PAST_DUE", "Past Due"
+    EXPIRED = "EXPIRED", "Expired"
+    CANCELED = "CANCELED", "Canceled"
+    ARCHIVED = "ARCHIVED", "Archived"
+
+
+class INVOICE_STATUS(models.TextChoices):
+    DRAFT = "DRAFT", "Draft"
+    OPEN = "OPEN", "Open"
+    PAID = "PAID", "Paid"
+    VOID = "VOID", "Void"
+    UNCOLLECTIBLE = "UNCOLLECTIBLE", "Uncollectible"
+
+
+class PAYMENT_STATUS(models.TextChoices):
+    PENDING = "PENDING", "Pending"
+    SUCCEEDED = "SUCCEEDED", "Succeeded"
+    FAILED = "FAILED", "Failed"
+    REFUNDED = "REFUNDED", "Refunded"

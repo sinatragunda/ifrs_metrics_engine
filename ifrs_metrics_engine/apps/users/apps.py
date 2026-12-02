@@ -22,7 +22,7 @@ class UsersConfig(AppConfig):
         if len(users) > 0:
             for clerk_user in users:
                 try:
-                    user_service.find_user_by_auth_id(auth_id=clerk_user.id)
+                    user_service.find_user_by_clerk_id(clerk_id=clerk_user.id)
                 except Exception as e:
                     print(type(e))
                     if type(e) == NotFound:
@@ -30,11 +30,10 @@ class UsersConfig(AppConfig):
                         from ifrs_metrics_engine.apps.users.models import Users
                         display_name = f'{clerk_user.first_name} {clerk_user.last_name}'
                         email = self.__clerk_email_address(clerk_user)
-                        user = Users(auth_user_id=clerk_user.id ,display_name=display_name ,username=clerk_user.username ,email=email)
+                        user = Users(clerk_user_id=clerk_user.id ,display_name=display_name ,username=clerk_user.username ,email=email)
                         user_service.create_user(user)
 
     def __clerk_email_address(self ,clerk_user):
-        print(type(clerk_user))
         if clerk_user.email_addresses:
             email_details = clerk_user.email_addresses[0]
             return email_details.email_address

@@ -4,7 +4,7 @@
 import json
 
 from dependency_injector.wiring import inject, Provide
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 from django.forms import model_to_dict
 from rest_framework.exceptions import NotFound
 
@@ -28,7 +28,7 @@ class ProjectService:
     def create_project(self ,project_request : ProjectsRequest)-> Project:
 
         user_session : UserSession = get_session_user()
-        user_id = user_session.auth_user_id
+        user_id = user_session.clerk_user_id
 
         ifrs_standard = IFRS_STANDARD(project_request.standard)
 
@@ -73,8 +73,17 @@ class ProjectService:
 
 
     def get_workspace_projects(self, workspace_id):
+        user = get_session_user().user_model
+
+        accessible = (
+            Q(created_by=user)
+            | Q(workspace__members__user=user, workspace__members__active=True)
+            | Q(members__user=user, members__active=True)
+        )
+
         return (
             Project.objects.filter(workspace__workspace_id=workspace_id)
+            .filter(accessible)
             .select_related("created_by", "workspace")
             .prefetch_related(
                 Prefetch(
@@ -85,6 +94,7 @@ class ProjectService:
                     ),
                 )
             )
+            .distinct()
         )
 
 

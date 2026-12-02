@@ -51,7 +51,7 @@ class ProjectResponseSerializer(serializers.ModelSerializer):
     workspaceId = serializers.CharField(source="workspace.workspace_id", read_only=True)
     ifrsStandard = serializers.CharField(source="ifrs_standard", read_only=True)
     createdAt = serializers.DateTimeField(read_only=True ,source="created_at")
-    ownerId = serializers.CharField(read_only=True ,source="created_by.auth_user_id")
+    ownerId = serializers.CharField(read_only=True ,source="created_by.clerk_user_id")
     files = serializers.SerializerMethodField()
 
     class Meta:

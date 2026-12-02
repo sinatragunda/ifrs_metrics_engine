@@ -32,7 +32,7 @@ def get_workspace_members(request ,workspace_id):
 def get_user_workspaces(request, workspace_repository : WorkspaceService):
     print("get_user_workspaces ,check id from token directly")
     user_data  = get_user_data()
-    workspaces = workspace_repository.get_workspace_by_user_id(user_data.auth_user_id)
+    workspaces = workspace_repository.get_workspace_by_user_id(user_data.clerk_user_id)
     response = WorkspaceSerializer(workspaces, many=True)
     return JsonResponse(response.data ,safe=False)
 
@@ -48,7 +48,7 @@ def create_user_workspaces(request, workspace_service : WorkspaceService):
     kwargs = {
         'name': payload['name'],
         'workspace_id': payload['workspaceId'],
-        'user_id' : user_data.auth_user_id,
+        'user_id' : user_data.clerk_user_id,
         'created_by' : user_model
     }
 

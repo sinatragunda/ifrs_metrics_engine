@@ -10,7 +10,7 @@ from ifrs_metrics_engine.apps.users.models import Users
 
 @dataclass
 class UserSession:
-    auth_user_id : str
+    clerk_user_id : str
     firstname : str
     lastname : str
     username : str
