@@ -15,7 +15,7 @@ from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.apps.workspace.workspace_service import WorkspaceService
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import IFRS_STANDARD, ACCESS_SCOPES, IFRS_9_FORMATTING_TEMPLATES
-from ifrs_metrics_engine.utils.context_util import get_session_user, get_resources_folder
+from ifrs_metrics_engine.utils.context_util import get_session_user, get_resources_folder, get_serialization_context
 
 
 class ProjectService:
@@ -59,9 +59,9 @@ class ProjectService:
 
         print("user id is ",model_to_dict(user_session.user_model))
 
-        serializer = ProjectSerializer(data=data)
+        serializer = ProjectSerializer(data=data ,context=get_serialization_context())
         serializer.is_valid(raise_exception=True)
-        project = serializer.save(created_by = user_session.user_model)
+        project = serializer.save()
 
         return project
 

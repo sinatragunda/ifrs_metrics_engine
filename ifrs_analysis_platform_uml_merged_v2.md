@@ -205,6 +205,7 @@ class DatasetVersion {
   +enum kind
   +uuid parent_version_id
   +datetime created_at
+  +uuid column_mapping_id
 }
 
 class Blob {
@@ -215,7 +216,7 @@ class Blob {
 
 class DatasetColumnMapping {
    +json mappings 
-   +uuid project_dataset_id
+   +string name
 }
 
 class ProjectDataset {
@@ -273,6 +274,7 @@ Project "1" --> "*" ReportingPeriod
 Project "1" --> "*" ProjectDataset
 Project "1" --> "*" AnalysisRun
 Dataset "1" --> "*" DatasetVersion
+DatasetVersion "*" --> "1" DatasetColumnMapping
 DatasetVersion "*" --> "1" Blob
 DatasetVersion "0..1" <-- "*" DatasetVersion : parent
 ProjectDataset "*" --> "1" DatasetVersion

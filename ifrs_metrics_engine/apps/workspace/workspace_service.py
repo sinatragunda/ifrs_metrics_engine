@@ -4,10 +4,12 @@
 import json
 
 from django.http import Http404
+from fastparquet.util import created_by
 from starlette.status import HTTP_400_BAD_REQUEST
 
-from ifrs_metrics_engine.apps.workspace.models import Workspace
+from ifrs_metrics_engine.apps.workspace.models import Workspace, WorkspaceSerializer
 from ifrs_metrics_engine.utils.annotations import atomic_op
+from ifrs_metrics_engine.utils.context_util import get_session_user, get_serialization_context
 
 
 class WorkspaceService:
@@ -17,6 +19,11 @@ class WorkspaceService:
         if workspace is None:
             raise HTTP_400_BAD_REQUEST
         workspace.save()
+        return workspace
+
+    def create_ex(self ,workspace_serializer : WorkspaceSerializer ):
+        workspace_serializer.is_valid(raise_exception=True)
+        workspace = workspace_serializer.save(**get_serialization_context())
         return workspace
 
     def get_all_workspaces(self):

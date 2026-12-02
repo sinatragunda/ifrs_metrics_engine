@@ -11,6 +11,7 @@ from ifrs_metrics_engine.apps.project import project_service
 from ifrs_metrics_engine.apps.project.models import ProjectTemplateSerializer, ProjectSerializer, ProjectsRequest, \
     ProjectResponseSerializer
 from ifrs_metrics_engine.apps.project.project_service import ProjectService
+from ifrs_metrics_engine.utils.annotations import atomic_op
 
 
 # Create your views here.
@@ -48,9 +49,16 @@ def get_workspace_projects(request,workspace_id, project_service : ProjectServic
     serializer = ProjectResponseSerializer(projects, many=True)
     return json_response(serializer ,status=HTTP_200_OK)
 
+@atomic_op
 def __create_project(request ,project_service : ProjectService):
 
-    project_request = ProjectsRequest(**request.data)
+    kwargs = {
+        'name': request.data['name'],
+        'standard': request.data['ifrsStandard'],
+        'workspaceId': request.data['workspaceId'],
+    }
+
+    project_request = ProjectsRequest(**kwargs)
     project = project_service.create_project(project_request)
     serializer = ProjectSerializer(instance= project , many = False)
     return json_response(serializer ,status = status.HTTP_201_CREATED)

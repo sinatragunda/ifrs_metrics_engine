@@ -20,7 +20,7 @@ class Workspace(BaseEntity):
 
 
 class WorkspaceSerializer(serializers.ModelSerializer):
-    access_scopes = serializers.ChoiceField(choices=ACCESS_SCOPES.choices, default=ACCESS_SCOPES.ADMIN)
+    access_scopes = serializers.ChoiceField(choices=ACCESS_SCOPES.choices, default=ACCESS_SCOPES.ADMIN ,read_only=True)
     class Meta:
         model = Workspace
         fields = '__all__'

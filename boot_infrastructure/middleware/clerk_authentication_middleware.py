@@ -8,6 +8,7 @@ import re
 
 from clerk_backend_api import Clerk, AuthenticateRequestOptions
 from dependency_injector.wiring import Provide, inject
+from django.http import JsonResponse
 from rest_framework.exceptions import NotAuthenticated
 from django.conf import settings
 
@@ -28,35 +29,47 @@ class ClerkAuthenticationMiddleware:
 
     def __call__(self, request):
 
-        user_service = self.user_service
-
         if self.is_exempt(request):
             return self.get_response(request)
+        try:
+            self.__authenticate_request(request)
+        except NotAuthenticatedWithLoginRequirement:
+            return JsonResponse({
+                'status': 401,
+                'errors': "require_login",
+                'message': "require_login",
+                'requireLogin': True
+            }, status=401)
+        return self.get_response(request)
+
+    def __authenticate_request(self, request):
 
         bearer_token = request.headers.get('Authorization')
 
         if bearer_token:
-
-            clerk = Clerk(bearer_auth = CLERK_SECRET_KEY)
-
+            clerk = Clerk(bearer_auth=CLERK_SECRET_KEY)
             if clerk:
-                request_state = clerk.authenticate_request(request ,AuthenticateRequestOptions())
+                request_state = clerk.authenticate_request(request, AuthenticateRequestOptions())
 
                 if request_state.is_authenticated:
 
                     user_id = request_state.payload['sub']
 
-                    with Clerk(bearer_auth = CLERK_SECRET_KEY) as client_clerk:
-
-                        user_data = client_clerk.users.get(user_id = user_id)
-                        request.client_data = user_data
-                        self.__set_user_session(user_data)
-                        user_entity = user_service.find_user_by_clerk_id(user_id ,True)
-                        self.__update_user_session(user_entity)
+                    with Clerk(bearer_auth=CLERK_SECRET_KEY) as client_clerk:
+                        try:
+                            user_data = client_clerk.users.get(user_id=user_id)
+                            request.client_data = user_data
+                            self.__set_user_session(user_data)
+                            user_entity = self.user_service.find_user_by_clerk_id(user_id, True)
+                            self.__update_user_session(user_entity)
+                        except Exception as e:
+                            print(e.with_traceback(None))
+                            raise e
 
                     return self.get_response(request)
 
         raise NotAuthenticatedWithLoginRequirement()
+
 
     def __update_user_session(self,user_model):
 

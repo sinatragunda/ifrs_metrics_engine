@@ -117,6 +117,5 @@ class ProjectTemplateSerializer(serializers.Serializer):
 @dataclass(frozen=True)
 class ProjectsRequest:
     name : str
-    standard : str
+    standard : IFRS_STANDARD
     workspaceId : str
-    files : list[any]

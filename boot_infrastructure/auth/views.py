@@ -5,6 +5,8 @@ import os
 
 from clerk_backend_api import Clerk
 from django.core.exceptions import BadRequest
+from django.http import JsonResponse
+from rest_framework import status
 from rest_framework.decorators import api_view
 
 
@@ -15,5 +17,6 @@ def logout(request):
     if session_id is None:
         raise BadRequest("session_id is required")
 
-    with Clerk(bearer_token=os.environ.get('CLERK_SECRET_KEY')) as clerk:
+    with Clerk(bearer_auth=os.environ.get('CLERK_SECRET_KEY')) as clerk:
         clerk.sessions.revoke(session_id=session_id)
+        return JsonResponse({"status": "success"} ,status = status.HTTP_200_OK)

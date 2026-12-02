@@ -12,7 +12,6 @@ class Dataset(BaseEntity):
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="datasets")
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="datasets")
     name = models.CharField(max_length=255, null=False)
-
     class Meta:
         db_table = "dataset"
         constraints = [
@@ -21,6 +20,12 @@ class Dataset(BaseEntity):
 
     def __str__(self):
         return self.name
+
+class ColumnMapping(BaseEntity):
+    mappings = models.JSONField(null=True,default=dict)
+    name = models.CharField(max_length=255, null=False)
+    class Meta:
+        db_table = "dataset_column_mapping"
 
 
 class Blob(BaseEntity):
@@ -40,7 +45,7 @@ class DatasetVersion(BaseEntity):
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="versions")
     label = models.CharField(max_length=255, null=False)
     kind = models.CharField(max_length=32, choices=DATASET_VERSION_KIND.choices, null=False)
-    column_mapping = models.JSONField(null=False,default=dict)
+    column_mapping = models.ForeignKey(ColumnMapping,on_delete=models.DO_NOTHING ,  default=dict ,related_name="dataset_version")
     parent = models.ForeignKey(
         "self",
         on_delete=models.PROTECT,
@@ -91,12 +96,15 @@ class DatasetVersionSerializer(serializers.ModelSerializer):
         model = DatasetVersion
         fields = "__all__"
 
+class ColumnMappingSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ColumnMapping
+        fields = "__all__"
 
 class ProjectDatasetSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProjectDataset
         fields = "__all__"
-
 
 class S3UploadFileRequest(serializers.Serializer):
     file = serializers.FileField(required=True)

@@ -5,6 +5,7 @@ from api.v1.root_view import api_root
 from api.webhooks.clerk_webhooks import webhooks_handler
 from api.webhooks.pockets_flow_webhook import handle_pockets_flow_webhook
 from billing.views import confirm_payment, billing_history, billing_detail, active_subscription_status
+from boot_infrastructure.auth.views import logout
 from ifrs_metrics_engine.apps.dataset.views import upload_project_file ,update_project_file
 from ifrs_metrics_engine.apps.invitation.views import invitations, confirm_invitation
 from ifrs_metrics_engine.apps.project.views import projects_template, projects_view, get_workspace_projects, ifrs_standard_formatting_template
@@ -21,6 +22,7 @@ urlpatterns = [
     path("confirm_invitation" ,confirm_invitation ,name ="Confirm Invitations"),
     path("datasets/upload" , upload_project_file ,name = "Upload project files"),
     path("datasets/update" , update_project_file ,name = "Update project files"),
+    path("auth/logout" , logout ,name = "Logout Handler function"),
     path("webhooks" ,webhooks_handler ,name = "Webhooks Handler Mainly From Clerk"),
     path("billing/confirm-payment" ,confirm_payment ,name = "Confirm Payments and Subscriptions"),
     path("billing/history" ,billing_history ,name = "Client Billing History"),

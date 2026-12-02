@@ -15,7 +15,7 @@ from ifrs_metrics_engine.apps.dataset.models import (
     DatasetSerializer,
     BlobSerializer,
     DatasetVersionSerializer,
-    ProjectDatasetSerializer,
+    ProjectDatasetSerializer, ColumnMappingSerializer,
 )
 from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.utils.annotations import atomic_op
@@ -132,7 +132,7 @@ class DatasetService:
             workspace = project.workspace
             file = s3_file_request.validated_data["file"]
             ifrs_formatting_template = s3_file_request.validated_data["ifrs_formatting_template"]
-            column_mapping = s3_file_request.validated_data["column_mapping"]
+            column_mapping_data = s3_file_request.validated_data["column_mapping"]
 
             file_path = self.__create_temporary_file(file)
             sha256 = self.__file_sha256(file_path)
@@ -168,6 +168,26 @@ class DatasetService:
                 dataset_serializer.is_valid(raise_exception=True)
                 dataset = dataset_serializer.save()
 
+
+            if column_mapping_data:
+                #dataset.get_column_mapping(column_mapping)
+                mapping_name = ifrs_formatting_template
+                if latest_version:
+                    versions_count = dataset.versions.count()
+                    mapping_name = f"{mapping_name}_{versions_count}"
+
+                mappping_serializer = ColumnMappingSerializer(data={
+                    'name': mapping_name,
+                    'mapping': column_mapping_data,
+                })
+
+                mappping_serializer.is_valid(raise_exception=True)
+                column_mapping  = mappping_serializer.save()
+            else:
+                if latest_version:
+                    column_mapping = latest_version.column_mapping
+
+
             blob = Blob.objects.filter(sha256=sha256).first()
             if not blob:
                 blob_serializer = BlobSerializer(
@@ -187,8 +207,9 @@ class DatasetService:
                 "label": file.name,
                 "blob": blob.id,
                 "dataset": dataset.id,
-                "column_mapping" : column_mapping
+                "column_mapping": column_mapping.id,
             }
+
             if latest_version:
                 version_data["parent"] = latest_version.id
 

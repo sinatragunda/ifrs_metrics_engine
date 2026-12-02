@@ -10,9 +10,12 @@ class ExceptionsMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        return self.get_response(request)
+        try:
+            return self.get_response(request)
+        except Exception as e:
+            return self.__process_exception(request, e)
 
-    def process_exception(self, request, exception):
+    def __process_exception(self, request, exception):
         if isinstance(exception, NotAuthenticatedWithLoginRequirement):
             return JsonResponse({
                 'status': 401,
