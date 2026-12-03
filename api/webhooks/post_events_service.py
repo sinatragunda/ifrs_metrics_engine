@@ -4,7 +4,8 @@
 from dependency_injector.wiring import inject, Provide
 
 from ifrs_metrics_engine.apps.invitation.models import Invitation
-from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer
+from ifrs_metrics_engine.apps.users.models import Users
+from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer, WorkspaceMember
 from ifrs_metrics_engine.apps.workspace.workspace_member_service import WorkspaceMemberService
 
 
@@ -15,22 +16,33 @@ class WebhooksPostEventsService:
         self.workspace_member_service = workspace_member_service
 
 
-    def user_events(self ,user = None ,unsafe_metadata : dict = None):
+    def user_events(self ,user : Users = None ,unsafe_metadata : dict = None):
         post_event = unsafe_metadata.get('post_event')
         match post_event:
             case 'workspace_membership_join':
-                self.create_workspace_member(user ,unsafe_metadata)
+                self.create_or_update_workspace_member(user ,unsafe_metadata)
 
-    def create_workspace_member(self ,user_data ,unsafe_metadata : dict = None):
+    def create_or_update_workspace_member(self ,user : Users ,unsafe_metadata : dict = None):
+
         if unsafe_metadata:
+
             invitation_id = unsafe_metadata.get('invitation_id')
             invitation =  Invitation.objects.get(invitation_id=invitation_id)
-            workspace_member = {
-                'workspace_id': invitation.workspace.id,
-                'access_scope': invitation.access_scope,
-                'user_id': user_data.get('id')
-            }
 
-            serializer = WorkspaceMemberSerializer(data = workspace_member)
-            serializer.is_valid(raise_exception=True)
-            serializer.save()
+            workspace_member = WorkspaceMember.objects.filter(invitation = invitation).first()
+
+            if workspace_member:
+                workspace_member.user = user
+                workspace_member.save()
+            else:
+
+                workspace_member = {
+                    'workspace_id': invitation.workspace.id,
+                    'access_scope': invitation.access_scope,
+                    'user_id': user.id,
+                    'invitation_id': invitation_id,
+                }
+
+                serializer = WorkspaceMemberSerializer(data = workspace_member)
+                serializer.is_valid(raise_exception=True)
+                serializer.save(created_by = invitation.created_by)

@@ -3,6 +3,7 @@
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
 import json
 
+from django.db.models import Q
 from django.http import Http404
 from fastparquet.util import created_by
 from starlette.status import HTTP_400_BAD_REQUEST
@@ -33,7 +34,22 @@ class WorkspaceService:
         return Workspace.objects.get(id=workspace_id)
 
     def get_workspace_by_user_id(self, user_id):
-        return Workspace.objects.filter(user_id=user_id)
+
+        base = Workspace.objects
+
+        print("user id is ",user_id)
+
+        count = base.count()
+        base_count = base.filter(clerk_user_id=user_id).count()
+        members_count = base.filter(members__user__clerk_user_id = user_id ).count()
+
+        print(f"user id is {user_id} real count is {count} first base count is {base_count} and second memberso only its {members_count}")
+        associated_workspaces = base.filter(members__user__clerk_user_id = user_id)
+        #filter = Q(clerk_user_id=user_id) | Q(members__user__clerk_user_id=user_id)
+        own_workspaces =  base.filter(clerk_user_id = user_id)
+
+
+        return own_workspaces ,associated_workspaces
 
     def get_workspace_by_user_id_and_assigned_to(self, user_id):
         workspaces = self.get_workspace_by_user_id(user_id)

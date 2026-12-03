@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 
+from django.conf.global_settings import APPEND_SLASH
 from dotenv import load_dotenv
 import os
 
@@ -37,7 +38,6 @@ DEBUG = True
 ALLOWED_HOSTS = ['*']
 CORS_ORIGIN_ALLOW_ALL = True
 CORS_ALLOW_HEADERS = ["access-control-allow-origin", "timestamp","authorization" ,"tenant" ,"requestid" ,"x-requested-with" ,"content-type" ,"hardy-poise-hybrid.ngrok-free.dev"]
-
 
 # Application definition
 

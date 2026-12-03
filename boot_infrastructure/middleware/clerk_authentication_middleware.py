@@ -65,8 +65,7 @@ class ClerkAuthenticationMiddleware:
                         except Exception as e:
                             print(e.with_traceback(None))
                             raise e
-
-                    return self.get_response(request)
+                    return
 
         raise NotAuthenticatedWithLoginRequirement()
 

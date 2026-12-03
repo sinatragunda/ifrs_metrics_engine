@@ -35,7 +35,11 @@ class ProjectService:
         print(ifrs_standard,user_id)
 
         workspace_id = project_request.workspaceId
-        workspace_filter = {'workspace_id':workspace_id}
+        workspace_filter = {
+            'workspace_id':workspace_id ,
+            'clerk_user_id':user_id ,
+        }
+
         if str(workspace_id) == 'main':
             workspace_filter['name'] = 'main'
             del workspace_filter['workspace_id']
@@ -46,7 +50,7 @@ class ProjectService:
             if not str(workspace_id).__eq__('main'):
                 raise NotFound(f"Workspace with id {workspace_id} does not exist")
             # create main workspace
-            main_workspace = Workspace(name = workspace_id,user_id= user_id ,created_by = user_session.user_model)
+            main_workspace = Workspace(name = workspace_id,clerk_user_id= user_id ,created_by = user_session.user_model)
             workspace = self.workspace_service.create(main_workspace)
 
         print("workspace data ",json.dumps(model_to_dict(workspace),indent=4))
@@ -61,7 +65,7 @@ class ProjectService:
 
         serializer = ProjectSerializer(data=data ,context=get_serialization_context())
         serializer.is_valid(raise_exception=True)
-        project = serializer.save()
+        project = serializer.save(**get_serialization_context())
 
         return project
 
@@ -77,8 +81,8 @@ class ProjectService:
 
         accessible = (
             Q(created_by=user)
-            | Q(workspace__members__user=user, workspace__members__active=True)
-            | Q(members__user=user, members__active=True)
+           # | Q(workspace__members__user=user, workspace__members__active=True)
+            #| Q(members__user=user, members__active=True)
         )
 
         return (

@@ -21,7 +21,7 @@ class Project(BaseEntity):
 
     class Meta:
         db_table = "project"
-        unique_together = (("created_by", "name"),)
+        unique_together = (("created_by", "name","workspace"),)
 
     def __str__(self):
         return self.name

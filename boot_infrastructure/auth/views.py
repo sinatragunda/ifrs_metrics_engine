@@ -9,6 +9,8 @@ from django.http import JsonResponse
 from rest_framework import status
 from rest_framework.decorators import api_view
 
+from boot_infrastructure.context.user_session_context import user_session_context_var
+
 
 @api_view(['POST'])
 def logout(request):
@@ -19,4 +21,9 @@ def logout(request):
 
     with Clerk(bearer_auth=os.environ.get('CLERK_SECRET_KEY')) as clerk:
         clerk.sessions.revoke(session_id=session_id)
-        return JsonResponse({"status": "success"} ,status = status.HTTP_200_OK)
+
+    user_session_context_var.set(None)
+    if hasattr(request, 'session'):
+        request.session.flush()
+
+    return JsonResponse({"status": "success"}, status=status.HTTP_200_OK)

@@ -45,7 +45,7 @@ class DatasetVersion(BaseEntity):
     dataset = models.ForeignKey(Dataset, on_delete=models.CASCADE, related_name="versions")
     label = models.CharField(max_length=255, null=False)
     kind = models.CharField(max_length=32, choices=DATASET_VERSION_KIND.choices, null=False)
-    column_mapping = models.ForeignKey(ColumnMapping,on_delete=models.DO_NOTHING ,  default=dict ,related_name="dataset_version")
+    column_mapping = models.ForeignKey(ColumnMapping,on_delete=models.DO_NOTHING ,related_name="dataset_version")
     parent = models.ForeignKey(
         "self",
         on_delete=models.PROTECT,

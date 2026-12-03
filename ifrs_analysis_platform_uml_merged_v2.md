@@ -34,6 +34,7 @@ class WorkspaceMember {
   +enum access_scope
   +string role
   +datetime joined_at
+  +uuid invitation
 }
 class Project {
   +uuid id
@@ -140,6 +141,8 @@ User "1" --> "*" ProjectMember
 Project "1" --> "*" ProjectMember
 Workspace "1" --> "*" Invitation
 Invitation "1" --> "*" InvitationProject
+Invitation "1" --> "1" WorkspaceMember
+
 InvitationProject "*" --> "1" Project
 
 Plan "1" --> "1" Subscription

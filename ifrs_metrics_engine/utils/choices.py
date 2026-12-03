@@ -7,10 +7,10 @@ from django.db import models
 
 
 class ACCESS_SCOPES(models.TextChoices):
-    ADMIN = "ADMIN", "Admin"
-    VIEWER = "VIEWER", "Viewer"
-    EDITOR = "EDITOR", "Editor"
-    READ_WRITE = "READ_WRITE", "Read Write"
+    ADMIN = "admin", "Admin"
+    VIEWER = "viewer", "Viewer"
+    EDITOR = "editor", "Editor"
+    READ_WRITE = "read_write", "Read Write"
 
 
 class IFRS_STANDARD(models.TextChoices):

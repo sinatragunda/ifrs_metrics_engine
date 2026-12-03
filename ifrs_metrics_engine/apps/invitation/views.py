@@ -8,6 +8,7 @@ from api.api_utils import json_response
 from ifrs_metrics_engine.apps.invitation.invitation_service import InvitationService, InvitationRequest
 from ifrs_metrics_engine.apps.invitation.models import InvitationSerializer
 from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer
+from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.context_util import get_session_user
 
 
@@ -28,11 +29,13 @@ def invitations(request ,invitation_service : InvitationService = Provide['invit
 
 @api_view(['POST'])
 @inject
+@atomic_op
 def confirm_invitation(request ,invitation_service : InvitationService = Provide['invitation_service']):
 
     token = request.data.get('token')
 
-    workspace_member_serializer = invitation_service.approve_invitation(token)
+    workspace_member = invitation_service.approve_invitation(token)
+    workspace_member_serializer = WorkspaceMemberSerializer(instance=workspace_member)
 
     return json_response(workspace_member_serializer, status=status.HTTP_201_CREATED)
 

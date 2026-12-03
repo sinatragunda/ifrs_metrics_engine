@@ -31,7 +31,7 @@ def get_serialization_context():
     }
 
 def generate_model_id(key):
-    return f'{key}{uuid.uuid4().hex}'
+    return f'{key}_{uuid.uuid4().hex}'
 
 def get_resources_folder():
 

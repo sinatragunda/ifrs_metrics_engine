@@ -13,7 +13,8 @@ from django.core import signing
 from django.core.signing import SignatureExpired
 from django.db import transaction, IntegrityError
 
-from boot_infrastructure.exceptions.custom_exceptions import BadRequestException, TokenExpiredException
+from boot_infrastructure.exceptions.custom_exceptions import BadRequestException, TokenExpiredException, \
+    NotFoundException
 from ifrs_metrics_engine.apps import workspace
 from ifrs_metrics_engine.apps.invitation.models import Invitation, InvitationProject, InvitationSerializer
 from ifrs_metrics_engine.apps.project.models import Project
@@ -78,7 +79,10 @@ class InvitationService:
 
                 is_workspace_invite = self.__is_workspace_invitation(invite)
 
-                workspace = Workspace.objects.get(workspace_id = invite.workspaceId)
+                workspace = Workspace.objects.filter(workspace_id = invite.workspaceId).first()
+
+                if workspace is None:
+                    raise NotFoundException(f"Workspace with id {invite.workspaceId} does not exist")
 
                 expires_at  = self.__token_expiration_time()
                 token = self.__create_token(invite, user_id,invite_id,is_workspace_invite)
@@ -160,29 +164,39 @@ class InvitationService:
             raise BadRequestException('Failed to validate invitation.Token or invitation details invalid')
 
 
-        #invitation.status = INVITATION_STATUS.ACCEPTED
+        invitation.status = INVITATION_STATUS.ACCEPTED
         invitation.accepted_at = datetime.datetime.now()
 
         invitation.save()
-
-        user = self.user_service.clerk_create_user(invitation.email)
         workspace = invitation.workspace
 
-        workspace_member_serializer = WorkspaceMemberSerializer(data = {
-            #'user' : user.id,
-            'workspace' : workspace.id,
-            'access_scope':invitation.access_scope,
-        },context={'email': invitation.email})
+        workspace_member_request = {
+            'workspace': workspace.id,
+            'access_scope': invitation.access_scope,
+            'invitation': invitation.id,
+        }
 
-        print('worspace serializer ' ,workspace_member_serializer.context)
+        try:
+            invited_user = self.user_service.find_user_by_email(invitation.email)
+
+            workspace_member_request = {**workspace_member_request, 'user': invited_user.id}
+
+            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request, context={'email': invitation.email})
+
+        except Exception as e:
+            # user not found ,user does not have an account yet
+            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request, context={'email': invitation.email})
+
+
+        print('workspace serializer ' ,workspace_member_serializer.context)
 
         workspace_member_serializer.is_valid(raise_exception=True)
 
-        workspace_member_serializer.save()
+        workspace_member =  workspace_member_serializer.save(created_by = invitation.created_by)
 
         # create user record now if it doesn't exists yet
         # proceed in creating membership to project
-        return workspace_member_serializer
+        return workspace_member
 
 
     def decline_invitation(self, invitation):
