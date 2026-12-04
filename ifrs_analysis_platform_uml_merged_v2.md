@@ -16,10 +16,16 @@ Being in a workspace and having access to a project are separate grants. `Worksp
 classDiagram
 direction LR
 
+class ClerkProvider{
+  +string id
+}
+
 class User {
   +uuid id
   +string email
+  +string clerk_user_id
   +bool verified
+  +enum user_type
 }
 
 class Workspace {
@@ -43,26 +49,26 @@ class Project {
   +enum ifrs_standard
   +bool archived
 }
+
 class ProjectMember {
   +uuid user_id
   +uuid project_id
+  +uuid invitation_id
   +uuid granted_by
   +datetime granted_at
 }
+
 class Invitation {
   +uuid id
   +uuid workspace_id
   +string email
   +string token_hash
   +enum access_scope
+  +enum invitation_scope
   +enum status
   +datetime expires_at
   +uuid invited_by
   +uuid accepted_by
-}
-class InvitationProject {
-  +uuid invitation_id
-  +uuid project_id
 }
 
 class Plan {
@@ -134,16 +140,15 @@ class AuditEvent {
   +datetime at
 }
 
-User "1" --> "*" WorkspaceMember
+ClerkProvider "1" <-- "1" User : external user authentication
+User "1" <-- "*" WorkspaceMember : is a type of
 Workspace "1" --> "*" WorkspaceMember
 Workspace "1" --> "*" Project
-User "1" --> "*" ProjectMember
-Project "1" --> "*" ProjectMember
-Workspace "1" --> "*" Invitation
-Invitation "1" --> "*" InvitationProject
-Invitation "1" --> "1" WorkspaceMember
-
-InvitationProject "*" --> "1" Project
+User "1" <-- "*" ProjectMember
+Project "1" <-- "*" ProjectMember
+Workspace "1" <-- "*" Invitation
+Invitation "1" <-- "1" ProjectMember
+Invitation "1" <-- "1" WorkspaceMember
 
 Plan "1" --> "1" Subscription
 Subscription "1" --> "1" InvoiceLine

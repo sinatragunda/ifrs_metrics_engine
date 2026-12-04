@@ -30,6 +30,8 @@ class ProjectMember(BaseEntity):
     user = models.ForeignKey("users.Users", on_delete=models.CASCADE, related_name="project_memberships")
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="members")
     access_scope = models.CharField(max_length=32, choices=ACCESS_SCOPES.choices ,default=ACCESS_SCOPES.ADMIN)
+    invitation = models.ForeignKey("invitation.Invitation",null=True ,on_delete=models.PROTECT, related_name="project_invitations")
+    approved_date = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = "project_member"
@@ -99,6 +101,18 @@ class ProjectResponseSerializer(serializers.ModelSerializer):
         files.sort(key=lambda item: item["datasetName"])
         return files
 
+class ProjectMemberSerializer(serializers.ModelSerializer):
+
+    email = serializers.EmailField(source="invitation.email", read_only=True)
+    invitation_id = serializers.CharField(source="invitation.invitation_id", read_only=True)
+    user_already_exist = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        model = ProjectMember
+        fields = '__all__'
+
+    def get_user_already_exist(self, obj):
+        return self.context.get('user_already_exist') | False
 
 class ProjectTemplateSerializer(serializers.Serializer):
 

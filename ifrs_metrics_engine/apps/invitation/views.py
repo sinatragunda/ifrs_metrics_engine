@@ -7,7 +7,8 @@ from rest_framework.response import Response
 from api.api_utils import json_response
 from ifrs_metrics_engine.apps.invitation.invitation_service import InvitationService, InvitationRequest
 from ifrs_metrics_engine.apps.invitation.models import InvitationSerializer
-from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer
+from ifrs_metrics_engine.apps.project.models import ProjectMember, ProjectMemberSerializer
+from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer, WorkspaceMember
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.context_util import get_session_user
 
@@ -34,10 +35,15 @@ def confirm_invitation(request ,invitation_service : InvitationService = Provide
 
     token = request.data.get('token')
 
-    workspace_member = invitation_service.approve_invitation(token)
-    workspace_member_serializer = WorkspaceMemberSerializer(instance=workspace_member)
+    invitation_member ,user_already_exist = invitation_service.approve_invitation(token)
 
-    return json_response(workspace_member_serializer, status=status.HTTP_201_CREATED)
+    serialized_invitation = None
+    if type(invitation_member)==WorkspaceMember :
+        serialized_invitation = WorkspaceMemberSerializer(instance=invitation_member ,context={'user_already_exist': user_already_exist})
+    else:
+        serialized_invitation = ProjectMemberSerializer(instance=invitation_member ,context={'user_already_exist': user_already_exist})
+
+    return json_response(serialized_invitation, status=status.HTTP_201_CREATED)
 
 
 
@@ -57,7 +63,9 @@ def send_invitation(request ,invitation_service : InvitationService):
 
     invitations = invitation_service.send_invitation(invitation_request)
 
+    invitation_serializer = InvitationSerializer(instance= invitations , many=True)
+
     print('invitation data after creation',invitations.__str__() ,' and type ' ,type(invitations))
 
-    return Response(status=status.HTTP_201_CREATED)
+    return json_response(invitation_serializer ,status=status.HTTP_201_CREATED)
 

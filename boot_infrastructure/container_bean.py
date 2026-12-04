@@ -11,9 +11,7 @@ class Container(containers.DeclarativeContainer):
         packages=['ifrs_metrics_engine.apps', 'billing'],
         modules=['boot_infrastructure.middleware.clerk_authentication_middleware'],
     )
-    workspace_repository = providers.Factory("ifrs_metrics_engine.apps.workspace.workspace_service.WorkspaceService")
     email_service = providers.Factory("ifrs_metrics_engine.utils.email.email_service.EmailService")
-    project_service = providers.Factory("ifrs_metrics_engine.apps.project.project_service.ProjectService")
     workspace_member_service = providers.Factory("ifrs_metrics_engine.apps.workspace.workspace_member_service.WorkspaceMemberService")
     cloudfare_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service.CloudFareR2StorageService")
 
@@ -22,12 +20,26 @@ class Container(containers.DeclarativeContainer):
     webhooks_post_events_service = providers.Factory("api.webhooks.post_events_service.WebhooksPostEventsService",
                                                      workspace_member_service=workspace_member_service)
 
-    user_service = providers.Factory("ifrs_metrics_engine.apps.users.user_service.UserService" ,
-                                     webhooks_post_events_service=webhooks_post_events_service)
+    billing_service = providers.Factory("billing.billing_service.BillingService")
 
+    workspace_repository = providers.Factory(
+        "ifrs_metrics_engine.apps.workspace.workspace_service.WorkspaceService",
+        billing_service=billing_service,
+    )
+
+    project_service = providers.Factory(
+        "ifrs_metrics_engine.apps.project.project_service.ProjectService",
+        workspace_service=workspace_repository,
+        billing_service=billing_service,
+    )
+
+    user_service = providers.Factory(
+        "ifrs_metrics_engine.apps.users.user_service.UserService",
+        webhooks_post_events_service=webhooks_post_events_service,
+        billing_service=billing_service,
+    )
 
     pockets_flow_payments_service = providers.Factory("ifrs_metrics_engine.utils.payments.pockets_flow_payments_service.PocketsFlowPaymentsService" ,user_service=user_service)
-    billing_service = providers.Factory("billing.billing_service.BillingService")
 
     invitation_service = providers.Factory(
         "ifrs_metrics_engine.apps.invitation.invitation_service.InvitationService",

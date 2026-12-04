@@ -6,24 +6,27 @@ import hmac
 import os
 import time
 import uuid
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
+from typing import Any, Tuple, Union, Optional
 
 from dependency_injector.wiring import Provide, inject
 from django.core import signing
+from django.core.exceptions import ObjectDoesNotExist
 from django.core.signing import SignatureExpired
 from django.db import transaction, IntegrityError
 
 from boot_infrastructure.exceptions.custom_exceptions import BadRequestException, TokenExpiredException, \
     NotFoundException
-from ifrs_metrics_engine.apps import workspace
-from ifrs_metrics_engine.apps.invitation.models import Invitation, InvitationProject, InvitationSerializer
-from ifrs_metrics_engine.apps.project.models import Project
+
+
+from ifrs_metrics_engine.apps.invitation.models import Invitation, InvitationSerializer
+from ifrs_metrics_engine.apps.project.models import Project, ProjectMember, ProjectMemberSerializer
 from ifrs_metrics_engine.apps.project.project_service import ProjectService
 from ifrs_metrics_engine.apps.users.user_service import UserService
-from ifrs_metrics_engine.apps.workspace.models import Workspace, WorkspaceSerializer, WorkspaceMemberSerializer
+from ifrs_metrics_engine.apps.workspace.models import Workspace, WorkspaceMemberSerializer
 from ifrs_metrics_engine.utils.annotations import atomic_op
-from ifrs_metrics_engine.utils.choices import INVITATION_STATUS, ACCESS_SCOPES
-from ifrs_metrics_engine.utils.context_util import get_session_user
+from ifrs_metrics_engine.utils.choices import INVITATION_STATUS, ACCESS_SCOPES, INVITATION_SCOPE
+from ifrs_metrics_engine.utils.context_util import get_session_user, generate_model_id
 from ifrs_metrics_engine.utils.email.email_service import EmailService, EmailDetails
 
 
@@ -31,9 +34,11 @@ from ifrs_metrics_engine.utils.email.email_service import EmailService, EmailDet
 class InvitesRequest:
     email: str
     workspaceId: str
-    roleId: str
-    roleName: str
-    projectIds : list[int]
+    id: Optional[str] = None
+    roleId : Optional[str] = "read_write"
+    roleName: Optional[str] = None
+    projectIds : list[int] = field(default_factory=list)
+
 
 
 @dataclass
@@ -42,7 +47,7 @@ class InvitationRequest:
     invites : list[InvitesRequest]
 
 
-SUBJECT = 'Invitation Request'
+SUBJECT = 'IFRS Metrics Invitation Request'
 BASE_FRONT_END_URL = os.environ.get('BASE_FRONT_END_URL')
 
 class InvitationService:
@@ -73,11 +78,15 @@ class InvitationService:
 
                 print('invite data','of type ',type(raw_invite), raw_invite)
 
+                del raw_invite['invitedAt']
+
                 invite = InvitesRequest(**raw_invite)
 
-                invite_id = f'invite-{uuid.uuid4().hex}'
+                invite_id = generate_model_id('invite')
 
                 is_workspace_invite = self.__is_workspace_invitation(invite)
+
+                invitation_scope = INVITATION_SCOPE.WORKSPACE if is_workspace_invite  else INVITATION_SCOPE.PROJECT
 
                 workspace = Workspace.objects.filter(workspace_id = invite.workspaceId).first()
 
@@ -87,8 +96,6 @@ class InvitationService:
                 expires_at  = self.__token_expiration_time()
                 token = self.__create_token(invite, user_id,invite_id,is_workspace_invite)
 
-                print('Creating user with invite id ',invite_id)
-
                 invitation = {
                     'workspace' : workspace.id,
                     'email' : invite.email,
@@ -96,7 +103,8 @@ class InvitationService:
                     'status' : INVITATION_STATUS.PENDING,
                     'invited_by': invited_by.id,
                     'access_scope': ACCESS_SCOPES(invite.roleId),
-                    'expires_at': expires_at
+                    'expires_at': expires_at,
+                    'invitation_scope' : invitation_scope
                 }
 
                 email_template_file = 'mail/invitation.html'
@@ -104,11 +112,10 @@ class InvitationService:
                 serializer = InvitationSerializer(data = invitation)
                 serializer.is_valid(raise_exception=True)
 
-                print(invited_by)
-
                 try:
                     invitation = serializer.save(created_by = invited_by, invitation_id = invite_id)
                 except IntegrityError as e:
+                    print(e.with_traceback())
                     print('current details',e)
                     raise e
 
@@ -116,21 +123,32 @@ class InvitationService:
 
                 mail_content = {
                     'token': token,
+                    'is_workspace_invite': is_workspace_invite,
                     'invited_by': user_session.username,
                     'workspace_name' : workspace.name,
                     'expires_at': expires_at,
+                    'confirm_url': self.__create_token_link(token)
                 }
-
-                print("invite request is ",invitation)
+                #mail_content['confirm_url'] = self.__create_token_link(token)
 
                 if not is_workspace_invite:
+
+                    print("-----------this is a project invite ",is_workspace_invite)
+
                     projectIds = set(invite.projectIds)
                     projects = Project.objects.filter(id_in = projectIds)
-                    invitation_projects  = list(map(lambda project: InvitationProject(invitation ,project),projects))
-                    InvitationProject.objects.bulk_create([InvitationProject(invitation = invitation ,project = project) for project in invitation_projects])
-                    mail_content['confirm_url'] = self.__create_token_link(token)
-                else:
-                    mail_content['confirm_url'] = self.__create_token_link(token)
+
+                    try:
+                        invited_user = self.user_service.find_user_by_email(invite.email)
+                        invitation_projects  = list(map(lambda project: ProjectMember(invited_user , project ,ACCESS_SCOPES.READ_WRITE , invitation),projects))
+                        ProjectMember.objects.bulk_create(invitation_projects)
+
+                    except ObjectDoesNotExist as e:
+                        invitation_projects = list(map(lambda project: ProjectMember(None, project, ACCESS_SCOPES.READ_WRITE, invitation),projects))
+                        ProjectMember.objects.bulk_create(invitation_projects)
+
+                    mail_content.update({'projects' : invitation_projects})
+                    print("we have updated mail content ",mail_content)
 
                 email_details = EmailDetails(
                     to=[invitation.email],
@@ -148,7 +166,7 @@ class InvitationService:
         return invitations
 
     @atomic_op
-    def approve_invitation(self, token):
+    def approve_invitation(self, token) -> Tuple[Union[WorkspaceMemberSerializer ,ProjectMemberSerializer] ,Any]:
 
         decoded_token = self.__decode_token(token)
 
@@ -168,6 +186,17 @@ class InvitationService:
         invitation.accepted_at = datetime.datetime.now()
 
         invitation.save()
+
+        invitation_scope = invitation.invitation_scope
+
+        if invitation_scope == INVITATION_SCOPE.PROJECT:
+            return self.__accept_project_invitation(invitation)
+
+        return self.__accept_workspace_invitation(invitation)
+
+
+    def __accept_workspace_invitation(self ,invitation : Invitation):
+
         workspace = invitation.workspace
 
         workspace_member_request = {
@@ -176,28 +205,62 @@ class InvitationService:
             'invitation': invitation.id,
         }
 
+        global invited_user
+
+        # Create membership record here .Attach user id if user already exists if not then dont ....
+        # However we need to solve the problem of early acceptances where it creates a membership and assigns it date way in advance before user completes actual registration
+        # One other issue ,we are only dealing with workspace membership yet there are projects too
+
+        invited_user = None
         try:
             invited_user = self.user_service.find_user_by_email(invitation.email)
-
+            self.user_service.mark_as_invitee(invited_user)
             workspace_member_request = {**workspace_member_request, 'user': invited_user.id}
 
-            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request, context={'email': invitation.email})
+            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request,
+                                                                    context={'email': invitation.email})
 
         except Exception as e:
             # user not found ,user does not have an account yet
-            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request, context={'email': invitation.email})
-
-
-        print('workspace serializer ' ,workspace_member_serializer.context)
+            workspace_member_serializer = WorkspaceMemberSerializer(data=workspace_member_request,
+                                                                    context={'email': invitation.email})
 
         workspace_member_serializer.is_valid(raise_exception=True)
 
-        workspace_member =  workspace_member_serializer.save(created_by = invitation.created_by)
+        workspace_member = workspace_member_serializer.save(created_by=invitation.created_by)
 
-        # create user record now if it doesn't exists yet
-        # proceed in creating membership to project
-        return workspace_member
+        user_already_exist = invited_user is not None
 
+        return workspace_member, user_already_exist
+
+    def __accept_project_invitation(self ,invitation : Invitation):
+
+
+        project_invitations = invitation.project_invitations
+
+        invited_user = None
+
+        # Create membership record here .Attach user id if user already exists if not then dont ....
+        # However we need to solve the problem of early acceptances where it creates a membership and assigns it date way in advance before user completes actual registration
+        # One other issue ,we are only dealing with workspace membership yet there are projects too
+
+        try:
+            invited_user = self.user_service.find_user_by_email(invitation.email)
+            self.user_service.mark_as_invitee(invited_user)
+            for project_invitation in project_invitations:
+                project_invitation.status = INVITATION_STATUS.ACCEPTED
+                project_invitation.accepted_at = datetime.datetime.now()
+                project_invitation.user = invited_user
+                project_invitation.save()
+
+        except Exception as e:
+            # user not found ,user does not have an account yet
+            pass
+
+        user_already_exist = invited_user is not None
+        project_member_serializer = ProjectMemberSerializer(data=project_invitations,many = True)
+
+        return project_member_serializer, user_already_exist
 
     def decline_invitation(self, invitation):
         pass
@@ -213,9 +276,11 @@ class InvitationService:
 
     # check if its an inviite for sending a workspace or project
     def __is_workspace_invitation(self ,inviteRequest : InvitesRequest):
-        if inviteRequest.workspaceId:
-            return True
-        return False
+
+        project_ids = set(inviteRequest.projectIds)
+        if len(project_ids) > 0:
+            return False
+        return True
 
     def __create_token_link(self ,token):
         return f'{BASE_FRONT_END_URL}/confirm_invitation?token={token}'

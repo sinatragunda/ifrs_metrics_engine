@@ -17,7 +17,7 @@ def generate_workspace_id():
 class Workspace(BaseEntity):
 
     name = models.CharField(null=False)
-    workspace_id = models.CharField(null=False ,default= generate_workspace_id ,unique=True)
+    workspace_id = models.CharField(null=False ,default= generate_workspace_id ,unique=True) # this is an engineering nightmare ... why we using random generated id instead of proven entity ids ?
     clerk_user_id = models.CharField() # this is an external user id from our external auth system .
     objects = WorkspaceQuerySet.as_manager()
 
@@ -42,6 +42,7 @@ class WorkspaceSerializer(serializers.ModelSerializer):
 
 
 class WorkspaceMember(BaseEntity):
+
     user = models.ForeignKey("users.Users", on_delete=models.CASCADE, related_name="workspace_memberships" ,null=True)
     workspace = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="members")
     access_scope = models.CharField(max_length=32, choices=ACCESS_SCOPES.choices)
@@ -61,11 +62,14 @@ class WorkspaceMemberSerializer(serializers.ModelSerializer):
 
     email = serializers.EmailField(source="invitation.email" ,read_only=True)
     invitation_id = serializers.CharField(source="invitation.invitation_id" ,read_only=True)
+    user_already_exist = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = WorkspaceMember
         fields = '__all__'
 
+    def get_user_already_exist(self ,obj):
+        return self.context.get('user_already_exist') | False
 
 
 

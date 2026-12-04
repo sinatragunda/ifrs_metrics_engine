@@ -15,6 +15,11 @@ ACTIVE_SUBSCRIPTION_STATUSES = (
     SUBSCRIPTION_STATUS.PAST_DUE,
 )
 
+# Members may use the owner's workspaces/projects only while entitlement is live.
+COLLABORATOR_ENTITLEMENTS = frozenset({"full", "grace"})
+# Expired/canceled: original owner keeps read access; collaborators do not.
+OWNER_READ_ENTITLEMENTS = frozenset({"full", "grace", "read_only"})
+
 
 class BillingService:
 
@@ -110,6 +115,35 @@ class BillingService:
             "entitlement": self.__entitlement_for(subscription, now),
             "subscription": subscription,
         }
+
+    def entitlement_for_user(self, user=None):
+        return self.get_active_subscription_status(user=user)["entitlement"]
+
+    def allows_collaborator_access(self, user=None):
+        """True when this user's subscription still lets invitees/members into their resources."""
+        if user is None:
+            return False
+        return self.entitlement_for_user(user) in COLLABORATOR_ENTITLEMENTS
+
+    def allows_owner_read_access(self, user=None):
+        """True when the original owner may still read their own resources (incl. expired)."""
+        if user is None:
+            return False
+        return self.entitlement_for_user(user) in OWNER_READ_ENTITLEMENTS
+
+    def clerk_ids_allowing_collaborator_access(self, clerk_user_ids):
+        """Clerk IDs of resource owners whose subscriptions still grant member access."""
+        from ifrs_metrics_engine.apps.users.models import Users
+
+        ids = {clerk_id for clerk_id in clerk_user_ids if clerk_id}
+        if not ids:
+            return set()
+
+        allowed = set()
+        for owner in Users.objects.filter(clerk_user_id__in=ids):
+            if self.allows_collaborator_access(owner):
+                allowed.add(owner.clerk_user_id)
+        return allowed
 
     def __entitlement_for(self, subscription, now):
         if subscription.status == SUBSCRIPTION_STATUS.ARCHIVED:

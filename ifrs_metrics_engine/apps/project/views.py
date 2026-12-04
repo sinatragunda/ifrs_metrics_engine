@@ -23,9 +23,19 @@ def projects_view(request ,project_service : ProjectService = Provide['project_s
 
     match method:
         case 'GET':
-            pass
+            return __list_projects(request, project_service)
         case 'POST':
             return __create_project(request ,project_service)
+
+
+def __list_projects(request, project_service: ProjectService):
+    workspace_id = request.query_params.get('workspace_id') or request.query_params.get('workspaceId')
+    if workspace_id:
+        projects = project_service.get_workspace_projects(workspace_id)
+    else:
+        projects = project_service.get_user_projects()
+    serializer = ProjectResponseSerializer(projects, many=True)
+    return json_response(serializer, status=HTTP_200_OK)
 
 
 @api_view(['GET'])

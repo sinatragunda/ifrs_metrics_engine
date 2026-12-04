@@ -32,13 +32,12 @@ def get_workspace_members(request ,workspace_id):
 
 
 def get_user_workspaces(request, workspace_service : WorkspaceService):
+
     user_data  = get_session_user()
     own_workspaces ,associated_workspaces = workspace_service.get_workspace_by_user_id(user_data.clerk_user_id)
 
     # Build a deduplicated ordered dict keyed by workspace pk
     workspace_map = {}
-
-    print("own workspaces",len(own_workspaces)) ,"associated workspaces",len(associated_workspaces)
 
     for ws in own_workspaces:
         workspace_map[ws.pk] = ws
@@ -49,16 +48,15 @@ def get_user_workspaces(request, workspace_service : WorkspaceService):
         for m in WorkspaceMember.objects.filter(
             workspace__in=associated_workspaces,
             user_id=user_data.user_model.id,
+            active=True,
         )
     }
 
+    # Include invited workspaces (workspace member or project-only member).
+    # Service already drops shared workspaces when the owner's subscription expired.
     for ws in associated_workspaces:
-        if ws.pk in memberships_by_ws_id and ws.pk not in workspace_map:
+        if ws.pk not in workspace_map:
             workspace_map[ws.pk] = ws
-
-    print(memberships_by_ws_id)
-
-    print(" all said and done size is ",len(workspace_map))
 
     response = WorkspaceSerializer(workspace_map.values(), many=True ,context={"access_scopes": memberships_by_ws_id})
 

@@ -9,12 +9,13 @@ from boot_infrastructure.auth.views import logout
 from ifrs_metrics_engine.apps.dataset.views import upload_project_file ,update_project_file
 from ifrs_metrics_engine.apps.invitation.views import invitations, confirm_invitation
 from ifrs_metrics_engine.apps.project.views import projects_template, projects_view, get_workspace_projects, ifrs_standard_formatting_template
-from ifrs_metrics_engine.apps.users.views import user_root_view
+from ifrs_metrics_engine.apps.users.views import user_root_view, client_subscription_status
 from ifrs_metrics_engine.apps.workspace.views import workspaces_route, get_workspace_members
 
 urlpatterns = [
     path("" ,api_root ,name = "root"),
     path("users/" ,user_root_view ,name ="CRUD Users"),
+    path("users/subscription/status" ,client_subscription_status ,name ="Client Subscription Status"),
     path("workspace/" ,workspaces_route ,name ="CRUD Workspaces"),
     path("workspace/<str:workspace_id>/members" ,get_workspace_members ,name ="Get Workspace Members"),
     path("workspace/<str:workspace_id>/projects" ,get_workspace_projects ,name ="Get Workspace Projects"),

@@ -26,6 +26,16 @@ class INVITATION_STATUS(models.TextChoices):
     EXPIRED = "EXPIRED", "Expired"
     REVOKED = "REVOKED", "Revoked"
 
+class USER_TYPE(models.TextChoices):
+    INVITEE = "invitee", "Invitee"
+    SUBSCRIBED = "subscribe", "Subscribe"
+    DELEGATED = "delegated", "Delegated"
+
+
+class INVITATION_SCOPE(models.TextChoices):
+    PROJECT = "project", "Project"
+    WORKSPACE = "workspace", "Workspac"
+
 
 class REPORTING_PERIOD_STATUS(models.TextChoices):
     OPEN = "OPEN", "Open"

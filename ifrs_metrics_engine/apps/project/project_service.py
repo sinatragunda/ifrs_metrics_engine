@@ -4,13 +4,15 @@
 import json
 
 from dependency_injector.wiring import inject, Provide
-from django.db.models import Prefetch, Q
+from django.db.models import Exists, OuterRef, Prefetch, Q
 from django.forms import model_to_dict
 from rest_framework.exceptions import NotFound
 
+from billing.billing_service import BillingService
 from boot_infrastructure.context.user_session_context import UserSession
 from ifrs_metrics_engine.apps.dataset.models import ProjectDataset
-from ifrs_metrics_engine.apps.project.models import Project, ProjectsRequest, ProjectSerializer
+from ifrs_metrics_engine.apps.project.models import Project, ProjectMember, ProjectsRequest, ProjectSerializer
+from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.apps.workspace.workspace_service import WorkspaceService
 from ifrs_metrics_engine.utils.annotations import atomic_op
@@ -21,8 +23,13 @@ from ifrs_metrics_engine.utils.context_util import get_session_user, get_resourc
 class ProjectService:
 
     @inject
-    def __init__(self ,workspace_service : WorkspaceService  = Provide["workspace_repository"]):
+    def __init__(
+        self,
+        workspace_service: WorkspaceService = Provide["workspace_repository"],
+        billing_service: BillingService = Provide["billing_service"],
+    ):
         self.workspace_service = workspace_service
+        self.billing_service = billing_service
 
     @atomic_op
     def create_project(self ,project_request : ProjectsRequest)-> Project:
@@ -72,22 +79,30 @@ class ProjectService:
     def get_project(self ,project_id):
         return Project.objects.get(id=project_id)
 
-    def get_user_projects(self):
-        return Project.objects.filter()
-
-
-    def get_workspace_projects(self, workspace_id):
-        user = get_session_user().user_model
-
-        accessible = (
-            Q(created_by=user)
-           # | Q(workspace__members__user=user, workspace__members__active=True)
-            #| Q(members__user=user, members__active=True)
+    def _member_projects_exists(self, user):
+        """True when the user has an active ProjectMember row for the outer project."""
+        return Exists(
+            ProjectMember.objects.filter(
+                project_id=OuterRef("pk"),
+                user_id=user.id,
+                active=True,
+            )
         )
 
+    def _owned_projects_q(self, user):
+        """Projects the user owns (visible even after their subscription expires — read-only)."""
+        return Q(created_by=user) | Q(workspace__clerk_user_id=user.clerk_user_id)
+
+    def _shared_membership_q(self, user):
+        """Projects reached only via workspace/project membership (not ownership)."""
         return (
-            Project.objects.filter(workspace__workspace_id=workspace_id)
-            .filter(accessible)
+            Q(workspace__members__user=user, workspace__members__active=True)
+            | self._member_projects_exists(user)
+        )
+
+    def _projects_with_files(self, queryset):
+        return (
+            queryset.filter(active=True, archived=False)
             .select_related("created_by", "workspace")
             .prefetch_related(
                 Prefetch(
@@ -99,6 +114,53 @@ class ProjectService:
                 )
             )
             .distinct()
+        )
+
+    def _shared_projects_allowed_q(self, user):
+        """
+        Member/invitee access only while the resource owner's subscription
+        still grants collaborator access. Expired owner → members see nothing.
+        """
+        member_q = self._shared_membership_q(user)
+        owned_q = self._owned_projects_q(user)
+        owner_clerk_ids = (
+            Project.objects.filter(member_q)
+            .exclude(owned_q)
+            .values_list("workspace__clerk_user_id", flat=True)
+            .distinct()
+        )
+        allowed_owners = self.billing_service.clerk_ids_allowing_collaborator_access(owner_clerk_ids)
+        return member_q & Q(workspace__clerk_user_id__in=allowed_owners)
+
+    def get_user_projects(self):
+        """Owned projects always; shared projects only if the owner's subscription is live."""
+        user = get_session_user().user_model
+        return self._projects_with_files(
+            Project.objects.filter(
+                self._owned_projects_q(user) | self._shared_projects_allowed_q(user)
+            )
+        )
+
+    def get_workspace_projects(self, workspace_id):
+        """
+        Projects in a workspace. Non-owners need the workspace owner's live subscription;
+        when it expires only the original owner can still list/read.
+        """
+        user = get_session_user().user_model
+        workspace = Workspace.objects.filter(workspace_id=workspace_id).first()
+        if not workspace:
+            return Project.objects.none()
+
+        is_owner = workspace.clerk_user_id == user.clerk_user_id
+        if not is_owner:
+            owner = Users.objects.filter(clerk_user_id=workspace.clerk_user_id).first()
+            if not self.billing_service.allows_collaborator_access(owner):
+                return Project.objects.none()
+
+        return self._projects_with_files(
+            Project.objects.filter(workspace__workspace_id=workspace_id).filter(
+                self._owned_projects_q(user) | self._shared_membership_q(user)
+            )
         )
 
 
