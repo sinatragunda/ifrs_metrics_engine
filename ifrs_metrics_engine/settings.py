@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "django_crontab",
     "ifrs_metrics_engine.apps.invitation.InvitationConfig",
     "ifrs_metrics_engine.apps.users.apps.UsersConfig",
     "ifrs_metrics_engine.apps.project.ProjectConfig",
@@ -152,6 +153,10 @@ AUTH_PASSWORD_VALIDATORS = [
     },
 ]
 
+# we need a cron to syncronize when subscribtions have been done and change status when they expire etc that kind of thing
+CRONJOBS = [
+    ("*/2 * * * *" ,"billing.subscription_scrawler") ## cron ,function name
+]
 
 # Internationalization
 # https://docs.djangoproject.com/en/6.0/topics/i18n/

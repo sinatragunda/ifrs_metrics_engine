@@ -29,6 +29,12 @@ def upload_project_file(request ,dataset_service : DatasetService = Provide['dat
         raise (InternalServerError(e.__str__()))
 
 
+@api_view(['GET'])
+@inject
+def view_document(request ,document_id ,dataset_service : DatasetService = Provide['dataset_service']):
+    file_url  = dataset_service.get_file_url(document_id)
+    pass
+
 def __parse_file_request(request) -> S3UploadFileRequest:
     file = request.FILES['file']
     project_id = request.data['project_id']
@@ -40,7 +46,7 @@ def __parse_file_request(request) -> S3UploadFileRequest:
         'project': project_id,
         'formatting_template': ifrs_formatting_template,
         'column_mapping': json.loads(column_mapping),
-        'ifrs_formatting_template': ifrs_formatting_template,
+        'ifrs_formatting_template': ifrs_formatting_template
     }
 
     file_request = S3UploadFileRequest(data=data_request)

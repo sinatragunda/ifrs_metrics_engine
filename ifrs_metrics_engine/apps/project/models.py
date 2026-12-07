@@ -1,8 +1,10 @@
 import uuid
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
 from django.db import models
 from rest_framework import serializers
+
 
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.utils import BaseEntity
@@ -44,9 +46,15 @@ class ProjectMember(BaseEntity):
 
 
 class ProjectSerializer(serializers.ModelSerializer):
+
+    project_files = serializers.SerializerMethodField()
+
     class Meta:
         model = Project
         fields = '__all__'
+
+    def get_project_files(self, obj):
+        return self.context.get('project_files')
 
 class ProjectResponseSerializer(serializers.ModelSerializer):
     ownerName = serializers.CharField(source="created_by.username", read_only=True)
@@ -128,8 +136,28 @@ class ProjectTemplateSerializer(serializers.Serializer):
         }
         for index, ifrs in enumerate(values)]
 
+class ProjectFilesSerializer(serializers.ModelSerializer):
+
+    filename = serializers.SerializerMethodField()
+    filepath = serializers.SerializerMethodField()
+    bucket_type = serializers.SerializerMethodField()
+
+    def get_filename(self, obj):
+        return self.context.get("filename")
+
+    def get_filepath(self, obj):
+        return self.context.get("filepath")
+
+    def get_bucket_type(self, obj):
+        return self.context.get("bucket_type")
+
 @dataclass(frozen=True)
 class ProjectsRequest:
     name : str
     standard : IFRS_STANDARD
     workspaceId : str
+
+@dataclass(frozen=True)
+class ProjectData:
+    project : Project
+    project_files : list[ProjectFilesSerializer]

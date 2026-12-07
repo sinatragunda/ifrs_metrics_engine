@@ -14,6 +14,8 @@ class Container(containers.DeclarativeContainer):
     email_service = providers.Factory("ifrs_metrics_engine.utils.email.email_service.EmailService")
     workspace_member_service = providers.Factory("ifrs_metrics_engine.apps.workspace.workspace_member_service.WorkspaceMemberService")
     cloudfare_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service.CloudFareR2StorageService")
+    contabo_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.contabo_s3_storage_service.ContaboS3StorageService")
+
 
     dataset_service = providers.Factory("ifrs_metrics_engine.apps.dataset.dataset_service.DatasetService" ,cloudfare_storage_service = cloudfare_storage_service)
 

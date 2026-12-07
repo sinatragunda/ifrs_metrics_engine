@@ -10,8 +10,11 @@ from rest_framework.exceptions import NotFound
 
 from billing.billing_service import BillingService
 from boot_infrastructure.context.user_session_context import UserSession
+from boot_infrastructure.exceptions.custom_exceptions import DoesNotExistException
+from ifrs_metrics_engine.apps.dataset.dataset_service import DatasetService
 from ifrs_metrics_engine.apps.dataset.models import ProjectDataset
-from ifrs_metrics_engine.apps.project.models import Project, ProjectMember, ProjectsRequest, ProjectSerializer
+from ifrs_metrics_engine.apps.project.models import Project, ProjectMember, ProjectsRequest, ProjectSerializer, \
+    ProjectData
 from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.apps.workspace.workspace_service import WorkspaceService
@@ -27,9 +30,10 @@ class ProjectService:
         self,
         workspace_service: WorkspaceService = Provide["workspace_repository"],
         billing_service: BillingService = Provide["billing_service"],
-    ):
+        dataset_service: DatasetService = Provide["dataset_service"]):
         self.workspace_service = workspace_service
         self.billing_service = billing_service
+        self.dataset_service = dataset_service
 
     @atomic_op
     def create_project(self ,project_request : ProjectsRequest)-> Project:
@@ -76,8 +80,13 @@ class ProjectService:
 
         return project
 
-    def get_project(self ,project_id):
-        return Project.objects.get(id=project_id)
+    def get_project(self ,project_id) -> ProjectData :
+        try:
+            project = Project.objects.get(pk=project_id)
+            project_files = self.dataset_service.get_project_files(project.id)
+            return ProjectData(project, project_files)
+        except Project.DoesNotExist:
+            raise DoesNotExistException(f"Project with id {project_id} does not exist")
 
     def _member_projects_exists(self, user):
         """True when the user has an active ProjectMember row for the outer project."""

@@ -1,3 +1,5 @@
+from typing import TYPE_CHECKING
+
 from django.db import models
 from rest_framework import serializers
 
@@ -61,6 +63,9 @@ class DatasetVersion(BaseEntity):
     def __str__(self):
         return self.label
 
+    def get_ifrs_formatting_template(self):
+        return self.dataset.ifrs_formatting_template
+
 
 class ProjectDataset(BaseEntity):
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="project_datasets")
@@ -76,7 +81,7 @@ class ProjectDataset(BaseEntity):
         ]
 
     def __str__(self):
-        return f"{self.project_id} -> {self.dataset_version_id} ({self.role_in_analysis})"
+        return f"{self.project.id} -> {self.dataset_version.id} ({self.role_in_analysis})"
 
 
 class DatasetSerializer(serializers.ModelSerializer):

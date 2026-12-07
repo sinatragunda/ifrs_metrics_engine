@@ -55,10 +55,12 @@ class UserService:
 
             serializer = UserSerializer(data=user_data)
             serializer.is_valid(raise_exception=True)
-            user =  serializer.save()
+            user = serializer.save()
 
             if unsafe_metadata:
                 self.webhooks_post_events_service.user_events(unsafe_metadata = unsafe_metadata,user = user)
+
+            return user
 
         except Exception as e:
             raise e

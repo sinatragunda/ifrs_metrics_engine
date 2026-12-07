@@ -25,6 +25,9 @@ def get_session_user(throws = True)-> UserSession:
 
     return user_data
 
+def get_session_user_model():
+    return get_session_user(throws=True).user_model
+
 def get_serialization_context():
     return {
         'created_by' : get_session_user().user_model,

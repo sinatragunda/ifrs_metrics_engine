@@ -11,7 +11,9 @@ from rest_framework.decorators import api_view
 from standardwebhooks import WebhookVerificationError
 from svix import Webhook
 
+from api.api_utils import json_response
 from boot_infrastructure.container_bean import Container
+from ifrs_metrics_engine.apps.users.models import UserSerializer
 
 WEBHOOK_SECRET = os.environ.get('CLERK_SIGNING_SECRET')
 
@@ -36,8 +38,9 @@ def webhooks_handler(request):
         print(data)
 
         if event_type == 'user.created':
-            user_service.create_user_webhook(data)
-            return JsonResponse({'status': 'success'} ,status=200)
+            user = user_service.create_user_webhook(data)
+            serializer = UserSerializer(instance = user)
+            return json_response(serializer ,status=200)
     except WebhookVerificationError as e:
         e.with_traceback()
         raise e

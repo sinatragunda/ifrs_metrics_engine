@@ -5,7 +5,6 @@ from docutils.parsers.rst.states import TYPE_CHECKING
 from rest_framework import serializers
 
 
-from ifrs_metrics_engine.apps.project.models import Project
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.utils import BaseEntity
 from ifrs_metrics_engine.utils.choices import ACCESS_SCOPES, INVITATION_STATUS ,INVITATION_SCOPE

@@ -8,6 +8,8 @@ import boto3
 from fs.ftpfs import FTPFS
 
 from boot_infrastructure.exceptions.custom_exceptions import InternalServerError
+from ifrs_metrics_engine.utils.context_util import get_session_user_model
+from ifrs_metrics_engine.utils.datasets.cloud_storage_service import CloudStorageService
 from ifrs_metrics_engine.utils.helper_dtos import S3File
 
 ACCESS_KEY  =os.environ.get("CLOUD_FARE_ACCESS_KEY")
@@ -18,7 +20,7 @@ BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
 if not ACCESS_KEY or not SECRET_KEY or not API_URL or not BUCKET_NAME:
     raise InternalServerError("Missing required environment variables for file upload")
 
-class CloudFareR2StorageService:
+class CloudFareR2StorageService(CloudStorageService):
 
     def __init__(self):
         self.client = self.init_client()
@@ -38,5 +40,14 @@ class CloudFareR2StorageService:
     def upload_file(self ,s3_file : S3File):
         self.client.upload_file(s3_file.file_path, BUCKET_NAME, s3_file.file_name)
 
-    def download_file(self):
-        pass
+    def download_file(self ,filename):
+        user = get_session_user_model()
+        filekey  = f'{user.email}/{filename}'
+        kwargs = {
+            'Bucket': BUCKET_NAME,
+            'Key': filekey
+        }
+        metadata = self.client.head_object(**kwargs)
+        file_url = self.client.generate_presigned_url("get_object" ,Params = kwargs , ExpiresIn = 3600)
+        return file_url
+

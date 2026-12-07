@@ -15,13 +15,15 @@ from ifrs_metrics_engine.apps.dataset.models import (
     DatasetSerializer,
     BlobSerializer,
     DatasetVersionSerializer,
-    ProjectDatasetSerializer, ColumnMappingSerializer,
+    ProjectDatasetSerializer, ColumnMappingSerializer, ProjectDataset
 )
+from ifrs_metrics_engine.apps.project.models import ProjectFilesSerializer
 from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import S3_BUCKET_TYPE, DATASET_VERSION_KIND, PROJECT_DATASET_ROLE
 from ifrs_metrics_engine.utils.context_util import get_serialization_context
-from ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service import CloudFareR2StorageService
+from ifrs_metrics_engine.utils.datasets.cloud_storage_service import CloudStorageService
+from ifrs_metrics_engine.utils.datasets.cloud_storage_service_factory import cloud_storage_service_factory
 from ifrs_metrics_engine.utils.helper_dtos import S3File
 
 BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
@@ -30,8 +32,8 @@ BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
 class DatasetService:
 
     @inject
-    def __init__(self, cloudfare_storage_service: CloudFareR2StorageService = Provide["cloudfare_storage_service"]):
-        self.cloudfare_storage_service = cloudfare_storage_service
+    def __init__(self, cloud_storage_service: CloudStorageService  = cloud_storage_service_factory()):
+        self.cloud_storage_service = cloud_storage_service
 
     @atomic_op
     def upload_file(self, s3_file_request: S3UploadFileRequest):
@@ -56,7 +58,8 @@ class DatasetService:
                 file_path=file_path,
                 file_name=folder_and_file,
             )
-            self.cloudfare_storage_service.upload_file(s3file)
+
+            self.cloud_storage_service.upload_file(s3file)
 
             context = get_serialization_context()
 
@@ -72,11 +75,9 @@ class DatasetService:
                         "workspace": workspace.id,
                         "project": project.id,
                         "name": ifrs_formatting_template,
-                    },
-                    context=context,
-                )
+                    })
                 dataset_serializer.is_valid(raise_exception=True)
-                dataset = dataset_serializer.save()
+                dataset = dataset_serializer.save(**get_serialization_context())
 
             blob = Blob.objects.filter(sha256=sha256).first()
             if not blob:
@@ -102,9 +103,9 @@ class DatasetService:
             if latest_version:
                 version_data["parent"] = latest_version.id
 
-            dataset_version_serializer = DatasetVersionSerializer(data=version_data, context=context)
+            dataset_version_serializer = DatasetVersionSerializer(data=version_data)
             dataset_version_serializer.is_valid(raise_exception=True)
-            dataset_version = dataset_version_serializer.save()
+            dataset_version = dataset_version_serializer.save(**get_serialization_context())
 
             project_dataset_serializer = ProjectDatasetSerializer(
                 data={
@@ -148,8 +149,6 @@ class DatasetService:
             )
             self.cloudfare_storage_service.upload_file(s3file)
 
-            context = get_serialization_context()
-
             # Dataset is unique per project + IFRS template name.
             dataset = Dataset.objects.filter(project=project, name=ifrs_formatting_template).first()
             latest_version = None
@@ -162,11 +161,9 @@ class DatasetService:
                         "workspace": workspace.id,
                         "project": project.id,
                         "name": ifrs_formatting_template,
-                    },
-                    context=context,
-                )
+                    })
                 dataset_serializer.is_valid(raise_exception=True)
-                dataset = dataset_serializer.save()
+                dataset = dataset_serializer.save(**get_serialization_context())
 
 
             if column_mapping_data:
@@ -196,11 +193,9 @@ class DatasetService:
                         "sha256": sha256,
                         "storage_path": folder_and_file,
                         "s3_bucket_type": S3_BUCKET_TYPE.CLOUD_FARE,
-                    },
-                    context=context,
-                )
+                    })
                 blob_serializer.is_valid(raise_exception=True)
-                blob = blob_serializer.save()
+                blob = blob_serializer.save(**get_serialization_context())
 
             version_data = {
                 "kind": DATASET_VERSION_KIND.UPLOAD,
@@ -213,20 +208,18 @@ class DatasetService:
             if latest_version:
                 version_data["parent"] = latest_version.id
 
-            dataset_version_serializer = DatasetVersionSerializer(data=version_data, context=context)
+            dataset_version_serializer = DatasetVersionSerializer(data=version_data)
             dataset_version_serializer.is_valid(raise_exception=True)
-            dataset_version = dataset_version_serializer.save()
+            dataset_version = dataset_version_serializer.save(**get_serialization_context())
 
             project_dataset_serializer = ProjectDatasetSerializer(
                 data={
                     "project": project.id,
                     "dataset_version": dataset_version.id,
                     "role_in_analysis": PROJECT_DATASET_ROLE.INPUT,
-                },
-                context=context,
-            )
+                })
             project_dataset_serializer.is_valid(raise_exception=True)
-            return project_dataset_serializer.save()
+            return project_dataset_serializer.save(**get_serialization_context())
         except Exception as e:
             print(e)
             raise e
@@ -246,3 +239,25 @@ class DatasetService:
             for chunk in iter(lambda: handle.read(1024 * 1024), b""):
                 digest.update(chunk)
         return digest.hexdigest()
+
+    def get_file_url(self ,document_id):
+        pass
+
+    def get_project_files(self ,project_id) -> list[ProjectFilesSerializer]:
+
+        project_datasets  = ProjectDataset.objects.filter(project_id=project_id)
+        project_files : list[ProjectFilesSerializer] = []
+        for project_dataset in project_datasets:
+            dataset_version = project_dataset.dataset_version
+            blob = dataset_version.blob
+
+            project_file = {
+                'filename' :blob.label,
+                'filepath' : blob.storage_path,
+                'bucket_type' :blob.s3_bucket_type,
+                'ifrs_formatting_template' :blob.get_ifrs_formatting_template()
+            }
+            project_files.append(ProjectFilesSerializer(context=project_file))
+
+        return project_files
+

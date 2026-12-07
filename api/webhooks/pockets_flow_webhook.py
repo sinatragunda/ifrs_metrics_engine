@@ -27,7 +27,7 @@ def handle_pockets_flow_webhook(request):
     pockets_flow_payments_service: PocketsFlowPaymentsService = Container.pockets_flow_payments_service()
     raw_body = request.body  # raw bytes, before any JSON parsing
     header = request.headers.get("X-Pocketsflow-Signature-V2", "")
-    if not verify_signature(raw_body, header):
+    if not __verify_signature(raw_body, header):
         raise InternalServerError("Invalid or bad payments signing secret")
 
     payload = request.data
@@ -39,7 +39,7 @@ def handle_pockets_flow_webhook(request):
 
 
 # X-Pocketsflow-Signature-V2: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody">
-def verify_signature(raw_body: bytes, header: str) -> bool:
+def __verify_signature(raw_body: bytes, header: str) -> bool:
     parts = dict(p.split("=", 1) for p in header.split(",") if "=" in p)
     try:
         timestamp = int(parts["t"])

@@ -1,6 +1,7 @@
 # Created by Sinatra Gunda
 # Created at 1/12/2026 10:31
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
+import os
 from datetime import timedelta
 from decimal import Decimal
 
@@ -34,6 +35,7 @@ ACTIVE_SUBSCRIPTION_STATUSES = (
     SUBSCRIPTION_STATUS.PAST_DUE,
 )
 
+GRACE_DAYS = float(os.environ['GRACE_DAYS'])  or 1.0
 
 class PocketsFlowPaymentsService:
 
@@ -64,13 +66,13 @@ class PocketsFlowPaymentsService:
         currency = (metadata.get("currency") or payload.get("currency") or "USD").upper()
         payment_method = payload.get("payment_method") or metadata.get("paymentMethod") or "pockets_flow"
         provider_ref = str(payload.get("id") or checkout_id or "")
+        external_service_id = ''
 
         if not customer_email:
             raise BadRequestException("Payment metadata is missing customerEmail")
 
         user = self.user_service.find_user_by_email(customer_email)
-        now = timezone.now()
-        today = now.date()
+        time_now = timezone.now()
 
         if not items:
             items = [{
@@ -90,8 +92,8 @@ class PocketsFlowPaymentsService:
             "tax": tax_amount,
             "currency": currency,
             "status": INVOICE_STATUS.PAID,
-            "issued_on": today,
-            "due_on": today,
+            "issued_on": time_now.today(),
+            "due_on": time_now.date(),
         })
         invoice_serializer.is_valid(raise_exception=True)
         invoice = invoice_serializer.save(created_by=user)
@@ -102,8 +104,9 @@ class PocketsFlowPaymentsService:
 
         for item in items:
             plan = self.__get_or_create_plan(item)
-            period_start = self.__resolve_period_start(user=user, plan=plan, now=now)
+            period_start = self.__resolve_period_start(user=user, plan=plan, now=time_now)
             period_end = period_start + timedelta(days=plan.duration_days)
+            grace_until  = period_end + timedelta(days=GRACE_DAYS)
 
             subscription_serializer = SubscriptionSerializer(data={
                 "owner_user": user.id,
@@ -111,8 +114,9 @@ class PocketsFlowPaymentsService:
                 "status": SUBSCRIPTION_STATUS.ACTIVE,
                 "period_start": period_start,
                 "period_end": period_end,
-                "grace_until": None,
+                "grace_until": grace_until,
                 "canceled_at": None,
+                'external_service_id': external_service_id,
             })
             subscription_serializer.is_valid(raise_exception=True)
             subscription = subscription_serializer.save(created_by=user)
@@ -144,7 +148,7 @@ class PocketsFlowPaymentsService:
             "method": payment_method,
             "provider_ref": provider_ref,
             "failure_reason": None,
-            "attempted_at": now,
+            "attempted_at": time_now,
         })
         payment_serializer.is_valid(raise_exception=True)
         payment = payment_serializer.save(created_by=user)

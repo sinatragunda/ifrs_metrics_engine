@@ -46,14 +46,12 @@ class WebhooksPostEventsService:
                     workspace_member.user = user
                     workspace_member.save()
                 else:
-
                     workspace_member = {
                         'workspace_id': invitation.workspace.id,
                         'access_scope': invitation.access_scope,
                         'user_id': user.id,
-                        'invitation_id': invitation_id,
+                        'invitation_id': invitation.id,
                     }
-
                     serializer = WorkspaceMemberSerializer(data = workspace_member)
                     serializer.is_valid(raise_exception=True)
                     serializer.save(created_by = invitation.created_by)

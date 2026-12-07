@@ -1,6 +1,7 @@
 # Created by Sinatra Gunda 
 # Created at 22/11/2026 03:48
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
+from django.core.exceptions import ObjectDoesNotExist
 from rest_framework.exceptions import APIException
 
 
@@ -14,6 +15,10 @@ class InternalServerError(APIException):
     default_detail = 'Internal Server Error'
     default_code = 'internal_server_error'
 
+class DoesNotExistException(ObjectDoesNotExist):
+    status_code = 404
+    default_detail = 'Does Not Exist'
+    default_code = 'not_found'
 
 class NotAuthenticated(APIException):
     status_code = 401

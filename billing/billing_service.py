@@ -7,7 +7,7 @@ from rest_framework.exceptions import NotFound
 
 from billing.models import Invoice, InvoiceLine, Payment, Subscription
 from ifrs_metrics_engine.utils.choices import SUBSCRIPTION_STATUS
-from ifrs_metrics_engine.utils.context_util import get_session_user
+from ifrs_metrics_engine.utils.context_util import get_session_user, get_session_user_model
 
 ACTIVE_SUBSCRIPTION_STATUSES = (
     SUBSCRIPTION_STATUS.TRIALING,
@@ -94,6 +94,8 @@ class BillingService:
         )
 
     def get_active_subscription_status(self, user=None):
+        if user is None:
+            user = get_session_user_model()
         subscription = self.get_active_subscription(user=user)
         if not subscription:
             return {

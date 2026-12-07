@@ -27,6 +27,13 @@ def projects_view(request ,project_service : ProjectService = Provide['project_s
         case 'POST':
             return __create_project(request ,project_service)
 
+@api_view(['GET'])
+@inject
+def view_project(request ,project_id : int , project_service : ProjectService = Provide['project_service']):
+    project_data = project_service.get_project(project_id)
+    serializer = ProjectSerializer(instance= project_data.project , many = False ,context = {'project_files': project_data.project_files})
+    return json_response(serializer ,status = status.HTTP_200_OK)
+
 
 def __list_projects(request, project_service: ProjectService):
     workspace_id = request.query_params.get('workspace_id') or request.query_params.get('workspaceId')
