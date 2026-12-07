@@ -10,6 +10,7 @@ from boot_infrastructure.exceptions.custom_exceptions import InternalServerError
 from ifrs_metrics_engine.apps.dataset.dataset_service import DatasetService
 from ifrs_metrics_engine.apps.dataset.models import S3UploadFileRequest, ProjectDatasetSerializer
 from ifrs_metrics_engine.apps.project.models import ProjectTemplateSerializer
+from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import IFRS_9_FORMATTING_TEMPLATES
 
 
@@ -17,13 +18,14 @@ from ifrs_metrics_engine.utils.choices import IFRS_9_FORMATTING_TEMPLATES
 
 @api_view(['POST'])
 @inject
+@atomic_op
 def upload_project_file(request ,dataset_service : DatasetService = Provide['dataset_service']):
 
     try:
         file_request = __parse_file_request(request)
         project_dataset = dataset_service.upload_file(file_request)
-        serializer = ProjectDatasetSerializer(isntance = project_dataset)
-        return json_response(serializer.data , status = status.HTTP_200_OK)
+        serializer = ProjectDatasetSerializer(instance = project_dataset)
+        return json_response(serializer , status = status.HTTP_200_OK)
 
     except Exception as e:
         raise (InternalServerError(e.__str__()))
@@ -60,7 +62,7 @@ def update_project_file(request ,dataset_service : DatasetService = Provide['dat
     try:
         file_request = __parse_file_request(request)
         project_dataset = dataset_service.update_file(file_request)
-        serializer = ProjectDatasetSerializer(isntance = project_dataset)
+        serializer = ProjectDatasetSerializer(instance = project_dataset)
         return json_response(serializer.data , status = status.HTTP_200_OK)
 
     except Exception as e:

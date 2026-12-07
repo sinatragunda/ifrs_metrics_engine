@@ -29,7 +29,7 @@ class Project(BaseEntity):
         return self.name
 
 class ProjectMember(BaseEntity):
-    user = models.ForeignKey("users.Users", on_delete=models.CASCADE, related_name="project_memberships")
+    user = models.ForeignKey("users.Users", on_delete=models.CASCADE,null=True , related_name="project_memberships")
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="members")
     access_scope = models.CharField(max_length=32, choices=ACCESS_SCOPES.choices ,default=ACCESS_SCOPES.ADMIN)
     invitation = models.ForeignKey("invitation.Invitation",null=True ,on_delete=models.PROTECT, related_name="project_invitations")

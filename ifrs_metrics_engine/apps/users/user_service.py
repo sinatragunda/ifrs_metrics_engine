@@ -43,6 +43,8 @@ class UserService:
     @atomic_op
     def create_user_webhook(self ,user_request : dict[Any ,Any]):
 
+        print("user request data ",user_request)
+
         try:
             user_data = {
                'clerk_user_id': user_request.get('id'),
@@ -51,11 +53,15 @@ class UserService:
                'display_name': f'{user_request.get("first_name")} {user_request.get("last_name")}',
             }
 
-            unsafe_metadata = user_request.get('unsafe_metadata')
+            print("save this user data " ,user_data)
 
             serializer = UserSerializer(data=user_data)
+
             serializer.is_valid(raise_exception=True)
+
             user = serializer.save()
+
+            unsafe_metadata = user_request.get('unsafe_metadata')
 
             if unsafe_metadata:
                 self.webhooks_post_events_service.user_events(unsafe_metadata = unsafe_metadata,user = user)

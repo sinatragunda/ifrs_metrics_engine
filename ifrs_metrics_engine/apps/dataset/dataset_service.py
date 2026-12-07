@@ -15,7 +15,7 @@ from ifrs_metrics_engine.apps.dataset.models import (
     DatasetSerializer,
     BlobSerializer,
     DatasetVersionSerializer,
-    ProjectDatasetSerializer, ColumnMappingSerializer, ProjectDataset
+    ProjectDatasetSerializer, ColumnMappingSerializer, ProjectDataset, ColumnMapping
 )
 from ifrs_metrics_engine.apps.project.models import ProjectFilesSerializer
 from ifrs_metrics_engine.apps.users.models import Users
@@ -23,7 +23,6 @@ from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import S3_BUCKET_TYPE, DATASET_VERSION_KIND, PROJECT_DATASET_ROLE
 from ifrs_metrics_engine.utils.context_util import get_serialization_context
 from ifrs_metrics_engine.utils.datasets.cloud_storage_service import CloudStorageService
-from ifrs_metrics_engine.utils.datasets.cloud_storage_service_factory import cloud_storage_service_factory
 from ifrs_metrics_engine.utils.helper_dtos import S3File
 
 BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
@@ -32,10 +31,9 @@ BUCKET_NAME = os.environ.get("CLOUD_FARE_BUCKET_NAME")
 class DatasetService:
 
     @inject
-    def __init__(self, cloud_storage_service: CloudStorageService  = cloud_storage_service_factory()):
+    def __init__(self, cloud_storage_service: CloudStorageService  = Provide['cloud_storage_service']):
         self.cloud_storage_service = cloud_storage_service
 
-    @atomic_op
     def upload_file(self, s3_file_request: S3UploadFileRequest):
         file_path = None
         try:
@@ -44,7 +42,7 @@ class DatasetService:
             workspace = project.workspace
             file = s3_file_request.validated_data["file"]
             ifrs_formatting_template = s3_file_request.validated_data["ifrs_formatting_template"]
-            column_mapping = s3_file_request.validated_data["column_mapping"]
+            mapping_keys = s3_file_request.validated_data["column_mapping"]
 
             file_path = self.__create_temporary_file(file)
             sha256 = self.__file_sha256(file_path)
@@ -63,12 +61,25 @@ class DatasetService:
 
             context = get_serialization_context()
 
+
+
             # Dataset is unique per project + IFRS template name.
             dataset = Dataset.objects.filter(project=project, name=ifrs_formatting_template).first()
             latest_version = None
+            column_mapping = None
 
+            if mapping_keys:
+                column_mapping = ColumnMappingSerializer(data={
+                    'ifrs_formatting_template': ifrs_formatting_template,
+                    'mappings': mapping_keys,
+                })
+
+                column_mapping.is_valid(raise_exception=True)
+                column_mapping = column_mapping.save()
             if dataset:
                 latest_version = dataset.versions.order_by("-created_at").first()
+                if mapping_keys is None:
+                    column_mapping = latest_version.column_mapping
             else:
                 dataset_serializer = DatasetSerializer(
                     data={
@@ -98,7 +109,7 @@ class DatasetService:
                 "label": file.name,
                 "blob": blob.id,
                 "dataset": dataset.id,
-                "column_mapping" : column_mapping
+                "column_mapping" : column_mapping.id or None,
             }
             if latest_version:
                 version_data["parent"] = latest_version.id

@@ -46,7 +46,7 @@ class Subscription(BaseEntity):
         null=False,
     )
 
-    external_service_id = models.CharField(null=False, max_length=100)
+    external_service_id = models.CharField(null=True, max_length=100)
     period_start = models.DateTimeField(null=False)
     period_end = models.DateTimeField(null=False)
     grace_until = models.DateTimeField(null=True, blank=True)

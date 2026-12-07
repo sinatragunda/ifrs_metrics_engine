@@ -1,10 +1,14 @@
 # Created by Sinatra Gunda 
 # Created at 17/11/2026 07:59
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
+import os
+import selectors
 
 from dependency_injector import containers ,providers
 from dependency_injector.containers import WiringConfiguration
 
+
+CLOUD_STORAGE_SERVICE_PROVIDER = os.environ['CLOUD_STORAGE_SERVICE']
 
 class Container(containers.DeclarativeContainer):
     wiring_config = WiringConfiguration(
@@ -13,11 +17,16 @@ class Container(containers.DeclarativeContainer):
     )
     email_service = providers.Factory("ifrs_metrics_engine.utils.email.email_service.EmailService")
     workspace_member_service = providers.Factory("ifrs_metrics_engine.apps.workspace.workspace_member_service.WorkspaceMemberService")
-    cloudfare_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service.CloudFareR2StorageService")
+    cloud_fare_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.cloud_fare_r2_storage_service.CloudFareR2StorageService")
     contabo_storage_service = providers.Factory("ifrs_metrics_engine.utils.datasets.contabo_s3_storage_service.ContaboS3StorageService")
 
+    cloud_storage_service = providers.Selector(
+        lambda : CLOUD_STORAGE_SERVICE_PROVIDER,
+        CLOUD_FARE = cloud_fare_storage_service,
+        CONTABO = contabo_storage_service)
 
-    dataset_service = providers.Factory("ifrs_metrics_engine.apps.dataset.dataset_service.DatasetService" ,cloudfare_storage_service = cloudfare_storage_service)
+
+    dataset_service = providers.Factory("ifrs_metrics_engine.apps.dataset.dataset_service.DatasetService" ,cloud_storage_service=cloud_storage_service)
 
     webhooks_post_events_service = providers.Factory("api.webhooks.post_events_service.WebhooksPostEventsService",
                                                      workspace_member_service=workspace_member_service)

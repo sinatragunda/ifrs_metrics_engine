@@ -7,7 +7,7 @@ from rest_framework.response import Response
 from api.api_utils import json_response
 from ifrs_metrics_engine.apps.invitation.invitation_service import InvitationService, InvitationRequest
 from ifrs_metrics_engine.apps.invitation.models import InvitationSerializer
-from ifrs_metrics_engine.apps.project.models import ProjectMember, ProjectMemberSerializer
+from ifrs_metrics_engine.apps.project.models import ProjectMemberSerializer
 from ifrs_metrics_engine.apps.workspace.models import WorkspaceMemberSerializer, WorkspaceMember
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.context_util import get_session_user
@@ -35,13 +35,7 @@ def confirm_invitation(request ,invitation_service : InvitationService = Provide
 
     token = request.data.get('token')
 
-    invitation_member ,user_already_exist = invitation_service.approve_invitation(token)
-
-    serialized_invitation = None
-    if type(invitation_member)==WorkspaceMember :
-        serialized_invitation = WorkspaceMemberSerializer(instance=invitation_member ,context={'user_already_exist': user_already_exist})
-    else:
-        serialized_invitation = ProjectMemberSerializer(instance=invitation_member ,context={'user_already_exist': user_already_exist})
+    serialized_invitation = invitation_service.approve_invitation(token)
 
     return json_response(serialized_invitation, status=status.HTTP_201_CREATED)
 

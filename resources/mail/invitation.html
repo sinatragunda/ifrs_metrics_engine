@@ -15,7 +15,9 @@
             {{ invited_by|default:"A colleague" }} invited you to join {{ workspace_name|default:"a workspace" }} on IFRS Metrics. This invitation expires {{ expires_at|default:"in 2 hours" }}.
         {% else %}
             {{ invited_by|default:"A colleague" }} invited you to join a project in workspace {{ workspace_name|default:"" }} on IFRS Metrics. This invitation expires {{ expires_at|default:"in 2 hours" }}.
+        {% endif %}
     </div>
+
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#F5F7F2; margin:0; padding:0;">
         <tr>
             <td align="center" style="padding:32px 16px;">

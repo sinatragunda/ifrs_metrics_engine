@@ -30,6 +30,7 @@ class Workspace(BaseEntity):
 
 class WorkspaceSerializer(serializers.ModelSerializer):
     access_scope = serializers.SerializerMethodField(read_only=True)
+
     class Meta:
         model = Workspace
         fields = '__all__'

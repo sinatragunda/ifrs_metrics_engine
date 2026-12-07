@@ -25,7 +25,7 @@ class Dataset(BaseEntity):
 
 class ColumnMapping(BaseEntity):
     mappings = models.JSONField(null=True,default=dict)
-    name = models.CharField(max_length=255, null=False)
+    ifrs_formatting_template = models.CharField(max_length=255, null=False) # this is ifrs_templa
     class Meta:
         db_table = "dataset_column_mapping"
 
