@@ -12,3 +12,6 @@ class ContaboS3StorageService(CloudStorageService):
 
     def download_file(self ,file_path):
         pass
+
+    def generate_file_link(self, file_path):
+        raise NotImplementedError("Contabo generate_file_link is not configured")

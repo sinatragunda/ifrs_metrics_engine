@@ -1,0 +1,371 @@
+{
+  "id": "ifrs_9_default",
+  "name": "IFRS 9 Default Assumptions",
+  "version": "1.0",
+  "description": "Default key/value assumption layout for IFRS 9 runs. Layout types drive UI: block = full-width single value, row = fields on one line, box = bordered group, columns = side-by-side boxes/sections, list = repeatable options.",
+
+  "parameter_sets": [
+    {
+      "id": "baseline",
+      "name": "Baseline",
+      "description": "Central / most-likely scenario"
+    },
+    {
+      "id": "optimistic",
+      "name": "Optimistic",
+      "description": "Upside macro and credit assumptions"
+    },
+    {
+      "id": "pessimistic",
+      "name": "Pessimistic",
+      "description": "Downside stress assumptions"
+    }
+  ],
+
+  "defaults": {
+    "parameter_set": "baseline",
+    "observation_window": "12_months",
+    "reporting_date": null,
+    "discount_rate": 0.05,
+    "eir_source": "contractual",
+    "stage2_days_past_due": 30,
+    "stage3_days_past_due": 90,
+    "significant_increase_pd_factor": 2.0,
+    "lgd_secured": 0.35,
+    "lgd_unsecured": 0.65,
+    "cure_rate": 0.15,
+    "recovery_lag_months": 12,
+    "macro_gdp_growth": 0.02,
+    "macro_unemployment": 0.06,
+    "macro_weight_baseline": 0.5,
+    "macro_weight_optimistic": 0.25,
+    "macro_weight_pessimistic": 0.25,
+    "floor_ecl": 0,
+    "overlay_amount": 0,
+    "overlay_notes": ""
+  },
+
+  "layout": [
+    {
+      "type": "block",
+      "key": "parameter_set",
+      "label": "Parameter set",
+      "help": "List of already configured assumption profiles",
+      "input": "select",
+      "options_from": "parameter_sets",
+      "required": true
+    },
+    {
+      "type": "block",
+      "key": "observation_window",
+      "label": "Observation window",
+      "help": "Look-back / forward window used for PD and staging",
+      "input": "select",
+      "options": [
+        { "value": "3_months", "label": "3 months" },
+        { "value": "6_months", "label": "6 months" },
+        { "value": "12_months", "label": "12 months" },
+        { "value": "24_months", "label": "24 months" },
+        { "value": "36_months", "label": "36 months" },
+        { "value": "lifetime", "label": "Lifetime" }
+      ],
+      "required": true
+    },
+    {
+      "type": "block",
+      "key": "reporting_date",
+      "label": "Reporting date",
+      "input": "date",
+      "required": false
+    },
+
+    {
+      "type": "columns",
+      "columns": 2,
+      "gap": "md",
+      "items": [
+        {
+          "type": "box",
+          "id": "discounting",
+          "title": "Discounting",
+          "description": "Rate and EIR used to discount expected cash flows",
+          "fields": [
+            {
+              "type": "row",
+              "columns": 2,
+              "fields": [
+                {
+                  "key": "discount_rate",
+                  "label": "Discount rate",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.0001
+                },
+                {
+                  "key": "eir_source",
+                  "label": "EIR source",
+                  "input": "select",
+                  "options": [
+                    { "value": "contractual", "label": "Contractual" },
+                    { "value": "effective", "label": "Effective interest rate" },
+                    { "value": "override", "label": "Manual override" }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "box",
+          "id": "staging_thresholds",
+          "title": "Staging thresholds",
+          "description": "Rules that move exposures between Stage 1 / 2 / 3",
+          "fields": [
+            {
+              "type": "row",
+              "columns": 2,
+              "fields": [
+                {
+                  "key": "stage2_days_past_due",
+                  "label": "Stage 2 DPD",
+                  "input": "number",
+                  "min": 0,
+                  "step": 1
+                },
+                {
+                  "key": "stage3_days_past_due",
+                  "label": "Stage 3 DPD",
+                  "input": "number",
+                  "min": 0,
+                  "step": 1
+                }
+              ]
+            },
+            {
+              "type": "block",
+              "key": "significant_increase_pd_factor",
+              "label": "SICR PD multiple",
+              "help": "Relative PD increase that triggers significant increase in credit risk",
+              "input": "number",
+              "min": 1,
+              "step": 0.1
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "type": "columns",
+      "columns": 2,
+      "gap": "md",
+      "items": [
+        {
+          "type": "box",
+          "id": "loss_given_default",
+          "title": "Loss given default",
+          "fields": [
+            {
+              "type": "row",
+              "columns": 2,
+              "fields": [
+                {
+                  "key": "lgd_secured",
+                  "label": "LGD secured",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                },
+                {
+                  "key": "lgd_unsecured",
+                  "label": "LGD unsecured",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "columns": 2,
+              "fields": [
+                {
+                  "key": "cure_rate",
+                  "label": "Cure rate",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                },
+                {
+                  "key": "recovery_lag_months",
+                  "label": "Recovery lag (months)",
+                  "input": "number",
+                  "min": 0,
+                  "step": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "box",
+          "id": "macro_scenario",
+          "title": "Macro scenario",
+          "description": "Forward-looking information weights and drivers",
+          "fields": [
+            {
+              "type": "row",
+              "columns": 2,
+              "fields": [
+                {
+                  "key": "macro_gdp_growth",
+                  "label": "GDP growth",
+                  "input": "number",
+                  "format": "percent",
+                  "step": 0.001
+                },
+                {
+                  "key": "macro_unemployment",
+                  "label": "Unemployment",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.001
+                }
+              ]
+            },
+            {
+              "type": "row",
+              "columns": 3,
+              "fields": [
+                {
+                  "key": "macro_weight_baseline",
+                  "label": "Weight · baseline",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                },
+                {
+                  "key": "macro_weight_optimistic",
+                  "label": "Weight · optimistic",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                },
+                {
+                  "key": "macro_weight_pessimistic",
+                  "label": "Weight · pessimistic",
+                  "input": "number",
+                  "format": "percent",
+                  "min": 0,
+                  "max": 1,
+                  "step": 0.01
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+
+    {
+      "type": "box",
+      "id": "overlays",
+      "title": "Overlays & floors",
+      "fields": [
+        {
+          "type": "row",
+          "columns": 2,
+          "fields": [
+            {
+              "key": "floor_ecl",
+              "label": "ECL floor",
+              "input": "number",
+              "min": 0,
+              "step": 0.01
+            },
+            {
+              "key": "overlay_amount",
+              "label": "Management overlay",
+              "input": "number",
+              "step": 0.01
+            }
+          ]
+        },
+        {
+          "type": "block",
+          "key": "overlay_notes",
+          "label": "Overlay notes",
+          "input": "textarea",
+          "placeholder": "Reason for overlay / judgmental adjustment"
+        }
+      ]
+    },
+
+    {
+      "type": "list",
+      "id": "custom_factors",
+      "title": "Additional factors",
+      "help": "Optional listing of extra assumption rows you can extend yourself",
+      "item_schema": {
+        "type": "row",
+        "columns": 3,
+        "fields": [
+          {
+            "key": "factor_key",
+            "label": "Key",
+            "input": "text"
+          },
+          {
+            "key": "factor_value",
+            "label": "Value",
+            "input": "text"
+          },
+          {
+            "key": "factor_type",
+            "label": "Type",
+            "input": "select",
+            "options": [
+              { "value": "number", "label": "Number" },
+              { "value": "percent", "label": "Percent" },
+              { "value": "text", "label": "Text" },
+              { "value": "date", "label": "Date" }
+            ]
+          }
+        ]
+      },
+      "value": []
+    }
+  ],
+
+  "ui": {
+    "layout_types": {
+      "block": "Single full-width control (one value per row)",
+      "row": "Two or more fields rendered on the same row",
+      "box": "Bordered/card section containing nested fields",
+      "columns": "Side-by-side boxes or sections",
+      "list": "Repeatable collection of row items"
+    },
+    "input_types": [
+      "text",
+      "textarea",
+      "number",
+      "percent",
+      "date",
+      "select"
+    ]
+  }
+}

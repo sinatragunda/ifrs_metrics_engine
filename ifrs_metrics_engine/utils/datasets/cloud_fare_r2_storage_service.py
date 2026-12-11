@@ -5,7 +5,6 @@ import os
 from functools import lru_cache
 
 import boto3
-from fs.ftpfs import FTPFS
 
 from boot_infrastructure.exceptions.custom_exceptions import InternalServerError
 from ifrs_metrics_engine.utils.context_util import get_session_user_model
@@ -48,6 +47,21 @@ class CloudFareR2StorageService(CloudStorageService):
             'Key': filekey
         }
         metadata = self.client.head_object(**kwargs)
-        file_url = self.client.generate_presigned_url("get_object" ,Params = kwargs , ExpiresIn = 3600)
-        return file_url
+        print("file metadata ", metadata)
+        return self.client.generate_presigned_url("get_object" ,Params = kwargs , ExpiresIn = 3600)
+
+    def generate_file_link(self ,filepath):
+        kwargs = {
+            'Bucket': BUCKET_NAME,
+            'Key': filepath,
+            # Help browsers treat the object as a file fetch (CSV/XLSX).
+            'ResponseContentDisposition': 'inline',
+        }
+
+        metadata = self.client.head_object(**kwargs)
+        print("file metadata ", metadata)
+        return self.client.generate_presigned_url("get_object" ,Params = kwargs , ExpiresIn = 3600)
+
+
+
 

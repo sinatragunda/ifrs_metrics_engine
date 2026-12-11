@@ -154,10 +154,12 @@ class DatasetService:
                 raise InternalServerError("User email is not defined")
 
             folder_and_file = f"{workspace_user.email}/{file.name}"
+
             s3file = S3File(
                 file_path=file_path,
                 file_name=folder_and_file,
             )
+
             self.cloudfare_storage_service.upload_file(s3file)
 
             # Dataset is unique per project + IFRS template name.

@@ -19,5 +19,9 @@ class CloudStorageService(ABC):
     def download_file(self ,file_path):
         pass
 
+    @abstractmethod
+    def generate_file_link(self ,file_path):
+        pass
+
 
 

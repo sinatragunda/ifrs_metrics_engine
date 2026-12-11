@@ -5,7 +5,7 @@ from typing import TYPE_CHECKING
 from django.db import models
 from rest_framework import serializers
 
-
+from ifrs_metrics_engine.apps.dataset import cloud_file_link
 from ifrs_metrics_engine.apps.workspace.models import Workspace
 from ifrs_metrics_engine.utils import BaseEntity
 from ifrs_metrics_engine.utils.choices import IFRS_STANDARD, ACCESS_SCOPES
@@ -103,6 +103,8 @@ class ProjectResponseSerializer(serializers.ModelSerializer):
                 "createdAt": version.created_at,
                 "sha256": blob.sha256,
                 "size": blob.size,
+                # Direct cloud URL — bucket CORS must allow the frontend origin.
+                "fileLink": cloud_file_link(blob.storage_path),
                 "storagePath": blob.storage_path,
             })
 

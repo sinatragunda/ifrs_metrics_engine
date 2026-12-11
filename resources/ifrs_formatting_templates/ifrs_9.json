@@ -1,36 +1,75 @@
-[{
+[
+  {
     "id": "loan_tape",
     "name": "Loan Tape",
-    "fields":[
-        {
-            "key": "loan_id",
-            "name": "Loan ID"
-        },
-        {
-            "key": "orignation_date",
-            "name": "Orignation Date"
-        },
-        {
-            "key": "interest_rate",
-            "name":"Interest Rate"
-        },
-        {
-            "key": "principal",
-            "name":"Principal"
-        },
-        {
-            "key": "total_charges",
-            "name":"Total Charges"
-        }
+    "fields": [
+      { "key": "loan_id", "name": "Loan ID", "description": "Unique identifier for the receivable" },
+      { "key": "customer_id", "name": "Customer ID", "description": "ID associated with customer or receivable" },
+      { "key": "owner", "name": "Owner", "description": "Entity that owns receivable" },
+      { "key": "date_of_transfer", "name": "Date of Transfer", "description": "Date of transfer or sale from parent to borrower entity" },
+      { "key": "advance_date", "name": "Advance Date", "description": "Date of original advance to the customer" },
+      { "key": "origination_date", "name": "Origination Date", "description": "Date the receivable was originated" },
+      { "key": "repayment_start_date", "name": "Repayment Start Date", "description": "First customer repayment date" },
+      { "key": "last_repayment_date", "name": "Last Repayment Date", "description": "Most recent date of customer repayment" },
+      { "key": "status", "name": "Status", "description": "Current vs. delinquent vs. chargeoff status of receivable" },
+      { "key": "original_receivable_balance", "name": "Original Receivable Balance", "description": "Principal amount of receivable" },
+      { "key": "principal", "name": "Principal", "description": "Principal balance of the receivable" },
+      { "key": "fee_amount", "name": "Fee Amount", "description": "Additional upfront fees or discounts associated with receivable" },
+      { "key": "interest_rate", "name": "Interest Rate", "description": "Contractual interest rate" },
+      { "key": "apr", "name": "APR", "description": "APR associated with customer receivable" },
+      { "key": "term", "name": "Term", "description": "Total months for a customer to repay the advance fully" },
+      { "key": "remaining_term", "name": "Remaining Term", "description": "Remaining months before customer payoff" },
+      { "key": "amount_outstanding", "name": "Amount Outstanding", "description": "Portion of target amount that remains outstanding" },
+      { "key": "total_repayment_collected", "name": "Total Repayment Collected", "description": "Total collections to date" },
+      { "key": "total_charges", "name": "Total Charges", "description": "Total charges applied to the receivable" },
+      { "key": "missed_payments", "name": "Missed Payments", "description": "Number of repayments missed to date" },
+      { "key": "chargeoff_date", "name": "Chargeoff Date", "description": "Date that a customer was charged off" },
+      { "key": "chargeoff_amount", "name": "Chargeoff Amount", "description": "Amount that was charged off" },
+      { "key": "payment_frequency", "name": "Payment Frequency", "description": "Collection frequency for a given receivable" },
+      { "key": "expected_payoff_date", "name": "Expected Payoff Date", "description": "Projected repayment date" },
+      { "key": "cohort", "name": "Cohort", "description": "Monthly cohort in which receivable was generated" },
+      { "key": "state_domicile", "name": "State Domicile", "description": "State in which customer is located" },
+      { "key": "country_domicile", "name": "Country Domicile", "description": "Country in which customer is located" },
+      { "key": "employment", "name": "Employment", "description": "Employment status of customer" },
+      { "key": "credit_score", "name": "Credit Score", "description": "Credit score of customer" }
     ]
-},
-{
+  },
+  {
+    "id": "loan_snapshot",
+    "name": "Loan Snapshot",
+    "fields": [
+      { "key": "snapshot_date", "name": "Snapshot Date", "description": "As-of date for the loan snapshot" },
+      { "key": "loan_id", "name": "Loan ID", "description": "Unique identifier for the receivable" },
+      { "key": "customer_id", "name": "Customer ID", "description": "ID associated with customer or receivable" },
+      { "key": "owner", "name": "Owner", "description": "Entity that owns receivable" },
+      { "key": "status", "name": "Status", "description": "Current vs. delinquent vs. chargeoff status of receivable" },
+      { "key": "original_receivable_balance", "name": "Original Receivable Balance", "description": "Principal amount of receivable" },
+      { "key": "amount_outstanding", "name": "Amount Outstanding", "description": "Portion of target amount that remains outstanding" },
+      { "key": "principal", "name": "Principal", "description": "Principal balance as of snapshot date" },
+      { "key": "accrued_interest", "name": "Accrued Interest", "description": "Interest accrued as of snapshot date" },
+      { "key": "fee_amount", "name": "Fee Amount", "description": "Additional fees or discounts associated with receivable" },
+      { "key": "total_repayment_collected", "name": "Total Repayment Collected", "description": "Total collections to date as of snapshot" },
+      { "key": "missed_payments", "name": "Missed Payments", "description": "Number of repayments missed to date" },
+      { "key": "days_past_due", "name": "Days Past Due", "description": "Number of days the receivable is past due" },
+      { "key": "remaining_term", "name": "Remaining Term", "description": "Remaining months before customer payoff" },
+      { "key": "expected_payoff_date", "name": "Expected Payoff Date", "description": "Projected repayment date" },
+      { "key": "chargeoff_date", "name": "Chargeoff Date", "description": "Date that a customer was charged off" },
+      { "key": "chargeoff_amount", "name": "Chargeoff Amount", "description": "Amount that was charged off" },
+      { "key": "stage", "name": "IFRS 9 Stage", "description": "Staging classification as of snapshot date" },
+      { "key": "ecl_amount", "name": "ECL Amount", "description": "Expected credit loss allowance as of snapshot date" },
+      { "key": "carrying_amount", "name": "Carrying Amount", "description": "Carrying amount of the receivable as of snapshot date" },
+      { "key": "cohort", "name": "Cohort", "description": "Monthly cohort in which receivable was generated" },
+      { "key": "state_domicile", "name": "State Domicile", "description": "State in which customer is located" },
+      { "key": "country_domicile", "name": "Country Domicile", "description": "Country in which customer is located" },
+      { "key": "employment", "name": "Employment", "description": "Employment status of customer" },
+      { "key": "credit_score", "name": "Credit Score", "description": "Credit score of customer" }
+    ]
+  },
+  {
     "id": "default_history",
     "name": "Default History",
     "fields": [
-      {
-        "key": "client",
-        "name": "Client"
-      }
+      { "key": "client", "name": "Client", "description": "Client or customer identifier" }
     ]
-}]
+  }
+]

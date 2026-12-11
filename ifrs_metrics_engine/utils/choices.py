@@ -71,7 +71,8 @@ class POSTING_BATCH_STATUS(models.TextChoices):
 
 class IFRS_9_FORMATTING_TEMPLATES(models.TextChoices):
     LOAN_TAPE = "loan_tape", "Loan Tape"
-    DEFAULT_HISTORY =  "default_history", "Default History"
+    LOAN_SNAPSHOT = "loan_snapshot", "Loan Snapshot"
+    DEFAULT_HISTORY = "default_history", "Default History"
 
 class IFRS_16_FORMATTING_TEMPLATES(models.TextChoices):
     LEASES = "lease", "Leases"
