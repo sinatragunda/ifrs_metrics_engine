@@ -41,3 +41,12 @@ def get_resources_folder():
     base_dir = settings.BASE_DIR
     print('base dir' ,base_dir)
     return f'{base_dir}\\resources'
+
+
+def enum_template(choice_enum):
+    return [{
+        'id': index,
+        'code': val[0],
+        'value': val[1]
+    }
+    for index, val in enumerate(choice_enum)]

@@ -12,6 +12,16 @@ class ACCESS_SCOPES(models.TextChoices):
     EDITOR = "editor", "Editor"
     READ_WRITE = "read_write", "Read Write"
 
+class SCHEDULING_OPTIONS(models.TextChoices):
+    DAILY = "daily", "Daily",
+    WEEKLY = "weekly", "Weekly",
+    MONTHLY = "monthly", "Monthly",
+    CRON = "cron", "Cron"
+
+class WORFKLOW_PRESENTATION_OPTIONS(models.TextChoices):
+    EMAIL = "email", "Email",
+    PDF = "pdf", "PDF",
+    EXCEL = "excel", "Excel"
 
 class IFRS_STANDARD(models.TextChoices):
     IFRS_9 = "IFRS_9", "IFRS 9"

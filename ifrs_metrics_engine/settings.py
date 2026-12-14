@@ -92,7 +92,8 @@ ROOT_URLCONF = "ifrs_metrics_engine.urls"
 # Patterns are matched with re.match against path_info with leading '/' stripped.
 # Example: request /users/login -> path "users/login"
 AUTH_EXEMPT_URIS = [
-    r"^$",                 # /
+    r"^$",
+    "/favicon.ico",    # /users/login
     r"^auth/login/?$",    # /users/login
     r"^auth/logout/?$",    # /auth/logout
     r"^payments/success/?$",    # /users/login
@@ -103,6 +104,7 @@ AUTH_EXEMPT_URIS = [
     r"^confirm_invitation/?$",        # /plugins
 ]
 REST_FRAMEWORK = {
+    'DEFAULT_RENDERER_CLASSES': ['rest_framework.renderers.JSONRenderer'],
     'EXCEPTION_HANDLER': 'boot_infrastructure.exceptions.exceptions_handler.custom_exception_handler',
 }
 

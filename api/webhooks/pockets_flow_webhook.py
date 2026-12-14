@@ -9,7 +9,8 @@ import time
 
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_exempt
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, renderer_classes
+from rest_framework.renderers import JSONRenderer
 
 from boot_infrastructure.container_bean import Container
 from boot_infrastructure.exceptions.custom_exceptions import InternalServerError
@@ -20,22 +21,33 @@ PF_WEBHOOK_SECRET = os.environ.get("POCKETS_FLOW_SIGNING_SECRET", "")
 TOLERANCE_SECONDS = 5 * 60
 
 
-@csrf_exempt
-@api_view(["POST"])
+#@csrf_exempt
+@api_view(["POST" ,"GET"])
+@renderer_classes([JSONRenderer])
 def handle_pockets_flow_webhook(request):
 
-    pockets_flow_payments_service: PocketsFlowPaymentsService = Container.pockets_flow_payments_service()
-    raw_body = request.body  # raw bytes, before any JSON parsing
-    header = request.headers.get("X-Pocketsflow-Signature-V2", "")
-    if not __verify_signature(raw_body, header):
-        raise InternalServerError("Invalid or bad payments signing secret")
+    method = request.method
 
-    payload = request.data
-    event = payload.get("type")
-    pockets_flow_request = PocketsFlowRequest(event=event, payload=payload)
-    pockets_flow_payments_service.execute_event(pockets_flow_request)
+    if method == "GET":
+        print("whose requesting this and why ? ")
+        return JsonResponse({"status": "ok"}, status=200)
 
-    return JsonResponse({"status": "ok"}, status=200)
+    try:
+        pockets_flow_payments_service: PocketsFlowPaymentsService = Container.pockets_flow_payments_service()
+        raw_body = request.body  # raw bytes, before any JSON parsing
+        header = request.headers.get("X-Pocketsflow-Signature-V2", "")
+        if not __verify_signature(raw_body, header):
+            raise InternalServerError("Invalid or bad payments signing secret")
+
+        payload = request.data
+        event = payload.get("type")
+        pockets_flow_request = PocketsFlowRequest(event=event, payload=payload)
+        pockets_flow_payments_service.execute_event(pockets_flow_request)
+
+        return JsonResponse({"status": "ok"}, status=200)
+    except Exception as e:
+        print(e.with_traceback(None))
+        raise e
 
 
 # X-Pocketsflow-Signature-V2: t=<unix seconds>,v1=<hex HMAC-SHA256 of "t.rawBody">

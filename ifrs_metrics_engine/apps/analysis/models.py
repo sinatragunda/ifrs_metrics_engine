@@ -168,9 +168,71 @@ class AlgorithmSerializer(serializers.ModelSerializer):
 
 
 class AnalysisRunSerializer(serializers.ModelSerializer):
+    projectId = serializers.IntegerField(source="project_id", read_only=True)
+    algorithmId = serializers.IntegerField(source="algorithm_id", read_only=True)
+    algorithmCode = serializers.CharField(source="algorithm.code", read_only=True)
+    algorithmVersion = serializers.CharField(source="algorithm.version", read_only=True)
+    reportingPeriodId = serializers.IntegerField(source="reporting_period_id", read_only=True)
+    assumptionSetId = serializers.IntegerField(source="assumption_set_id", read_only=True, allow_null=True)
+    inputIds = serializers.PrimaryKeyRelatedField(source="inputs", many=True, read_only=True)
+    triggeredById = serializers.IntegerField(source="triggered_by_id", read_only=True)
+    startedAt = serializers.DateTimeField(source="started_at", read_only=True, allow_null=True)
+    finishedAt = serializers.DateTimeField(source="finished_at", read_only=True, allow_null=True)
+    createdAt = serializers.DateTimeField(source="created_at", read_only=True)
+
     class Meta:
         model = AnalysisRun
-        fields = "__all__"
+        fields = [
+            "id",
+            "projectId",
+            "algorithmId",
+            "algorithmCode",
+            "algorithmVersion",
+            "reportingPeriodId",
+            "assumptionSetId",
+            "inputIds",
+            "parameters",
+            "status",
+            "triggeredById",
+            "startedAt",
+            "finishedAt",
+            "createdAt",
+            "active",
+        ]
+
+
+class AnalysisRunCreateSerializer(serializers.Serializer):
+    projectId = serializers.IntegerField()
+    algorithmId = serializers.IntegerField(required=False)
+    algorithmCode = serializers.CharField(required=False, allow_blank=True)
+    algorithmVersion = serializers.CharField(required=False, allow_blank=True)
+    reportingPeriodId = serializers.IntegerField(required=False)
+    reportingPeriodStart = serializers.DateField(required=False)
+    reportingPeriodEnd = serializers.DateField(required=False)
+    assumptionSetId = serializers.IntegerField(required=False, allow_null=True)
+    inputIds = serializers.ListField(
+        child=serializers.IntegerField(),
+        required=False,
+        allow_empty=True,
+    )
+    parameters = serializers.DictField(required=False, default=dict)
+
+    def validate(self, attrs):
+        has_algorithm = attrs.get("algorithmId") or (
+            attrs.get("algorithmCode") and attrs.get("algorithmVersion")
+        )
+        if not has_algorithm:
+            raise serializers.ValidationError(
+                "Provide algorithmId or algorithmCode + algorithmVersion."
+            )
+        has_period = attrs.get("reportingPeriodId") or (
+            attrs.get("reportingPeriodStart") and attrs.get("reportingPeriodEnd")
+        )
+        if not has_period:
+            raise serializers.ValidationError(
+                "Provide reportingPeriodId or reportingPeriodStart + reportingPeriodEnd."
+            )
+        return attrs
 
 
 class ResultSetSerializer(serializers.ModelSerializer):
@@ -195,3 +257,4 @@ class JournalLineSerializer(serializers.ModelSerializer):
     class Meta:
         model = JournalLine
         fields = "__all__"
+

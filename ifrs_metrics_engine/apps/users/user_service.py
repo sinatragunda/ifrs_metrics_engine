@@ -176,3 +176,4 @@ class UserService:
             return project_member.invitation.invited_by
 
         return None
+

@@ -1,6 +1,7 @@
 # Created by Sinatra Gunda
 # Created at 1/12/2026 10:31
 # Kindly contact me at @sinatragunda or treyviis@gmail.com
+import json
 import os
 from datetime import timedelta
 from decimal import Decimal
@@ -26,7 +27,7 @@ from ifrs_metrics_engine.utils.choices import (
     PLAN_TYPE,
     SUBSCRIPTION_STATUS,
 )
-from ifrs_metrics_engine.utils.context_util import generate_model_id
+from ifrs_metrics_engine.utils.context_util import generate_model_id, get_serialization_context
 from ifrs_metrics_engine.utils.payments.pockets_flow_request import PocketsFlowRequest
 
 ACTIVE_SUBSCRIPTION_STATUSES = (
@@ -57,16 +58,21 @@ class PocketsFlowPaymentsService:
     def __payment_intent_succeeded(self, pockets_flow_request: PocketsFlowRequest):
         payload = pockets_flow_request.payload or {}
         metadata = payload.get("metadata") or {}
+        subcription_data = payload.get("subscription") or {}
 
+        print(payload)
+        print(metadata)
+
+        event_id = payload.get("id")
         checkout_id = metadata.get("checkoutId") or payload.get("id")
         customer_email = metadata.get("customerEmail")
-        items = metadata.get("items") or []
-        total_amount = Decimal(str(metadata.get("totalAmount") or payload.get("amount") or 0))
+        items = json.loads(metadata.get("items") or [])
+        total_amount = Decimal(str(metadata.get("totalAmount") or metadata.get("amount") or 0))
         tax_amount = Decimal(str(metadata.get("tax") or payload.get("tax") or 0))
         currency = (metadata.get("currency") or payload.get("currency") or "USD").upper()
         payment_method = payload.get("payment_method") or metadata.get("paymentMethod") or "pockets_flow"
         provider_ref = str(payload.get("id") or checkout_id or "")
-        external_service_id = ''
+        external_subscription_id = subcription_data.get("id")
 
         if not customer_email:
             raise BadRequestException("Payment metadata is missing customerEmail")
@@ -75,6 +81,7 @@ class PocketsFlowPaymentsService:
         time_now = timezone.now()
 
         if not items:
+            print("No items found ,save something")
             items = [{
                 "name": metadata.get("planName") or "Paid Plan",
                 "price": total_amount,
@@ -103,6 +110,8 @@ class PocketsFlowPaymentsService:
         lines = []
 
         for item in items:
+            print(type(item))
+            print(repr(item))
             plan = self.__get_or_create_plan(item)
             period_start = self.__resolve_period_start(user=user, plan=plan, now=time_now)
             period_end = period_start + timedelta(days=plan.duration_days)
@@ -111,13 +120,15 @@ class PocketsFlowPaymentsService:
             subscription_serializer = SubscriptionSerializer(data={
                 "owner_user": user.id,
                 "plan": plan.id,
+                "event_id": event_id,
                 "status": SUBSCRIPTION_STATUS.ACTIVE,
                 "period_start": period_start,
                 "period_end": period_end,
                 "grace_until": grace_until,
                 "canceled_at": None,
-                'external_service_id': external_service_id,
+                'external_subscription_id': external_subscription_id,
             })
+
             subscription_serializer.is_valid(raise_exception=True)
             subscription = subscription_serializer.save(created_by=user)
 
@@ -162,7 +173,8 @@ class PocketsFlowPaymentsService:
         }
 
     def __get_or_create_plan(self, item: dict) -> Plan:
-        name = item.get("name") or item.get("planName") or item.get("title")
+
+        name = item.get("name") or item.get("planName") or item.get("title") or item.get("id")
         if not name:
             raise BadRequestException("Payment item is missing plan name")
 
@@ -171,7 +183,7 @@ class PocketsFlowPaymentsService:
             plan_type = PLAN_TYPE.PAID
 
         existing = Plan.objects.filter(name=name, type=plan_type).first()
-        if existing:
+        if existing is not None:
             return existing
 
         duration_days = item.get("durationDays") or item.get("duration_days") or 30
@@ -184,7 +196,7 @@ class PocketsFlowPaymentsService:
             "limits": limits,
         })
         plan_serializer.is_valid(raise_exception=True)
-        return plan_serializer.save()
+        return plan_serializer.save(**get_serialization_context())
 
     def __resolve_period_start(self, user, plan: Plan, now):
         current_subscription = (

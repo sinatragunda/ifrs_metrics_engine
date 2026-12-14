@@ -6,10 +6,13 @@ from api.webhooks.clerk_webhooks import webhooks_handler
 from api.webhooks.pockets_flow_webhook import handle_pockets_flow_webhook
 from billing.views import confirm_payment, billing_history, billing_detail, active_subscription_status
 from boot_infrastructure.auth.views import logout
+from ifrs_metrics_engine.apps.dataset_workflow import dataset_workflow
 from ifrs_metrics_engine.apps.dataset.views import upload_project_file, update_project_file, view_document
+from ifrs_metrics_engine.apps.dataset_workflow.views import dataset_workflow_template
 from ifrs_metrics_engine.apps.invitation.views import invitations, confirm_invitation
 from ifrs_metrics_engine.apps.project.views import projects_template, projects_view, get_workspace_projects, \
     ifrs_standard_formatting_template, view_project
+from ifrs_metrics_engine.apps.audit.views import user_session_audits
 from ifrs_metrics_engine.apps.users.views import user_root_view, client_subscription_status
 from ifrs_metrics_engine.apps.workspace.views import workspaces_route, get_workspace_members
 
@@ -17,6 +20,7 @@ urlpatterns = [
     path("" ,api_root ,name = "root"),
     path("users/" ,user_root_view ,name ="CRUD Users"),
     path("users/subscription/status" ,client_subscription_status ,name ="Client Subscription Status"),
+    path("users/session-audits" ,user_session_audits ,name ="User Session Audits"),
     path("workspace/" ,workspaces_route ,name ="CRUD Workspaces"),
     path("workspace/<str:workspace_id>/members" ,get_workspace_members ,name ="Get Workspace Members"),
     path("workspace/<str:workspace_id>/projects" ,get_workspace_projects ,name ="Get Workspace Projects"),
@@ -25,6 +29,8 @@ urlpatterns = [
     path("datasets/upload" , upload_project_file ,name = "Upload project files"),
     path("datasets/" , update_project_file ,name = "Update project files"),
     path("datasets/view_document/<str:document_id>" , view_document ,name = "View Document File"),
+    path("dataset_workflow/" , dataset_workflow ,name = "Dataset Run Processes"),
+    path("dataset_workflow/template" , dataset_workflow_template ,name = "Dataset Workflow Template"),
     path("auth/logout" , logout ,name = "Logout Handler function"),
     path("webhooks" ,webhooks_handler ,name = "Webhooks Handler Mainly From Clerk"),
     path("billing/confirm-payment" ,confirm_payment ,name = "Confirm Payments and Subscriptions"),

@@ -62,6 +62,7 @@ class ClerkAuthenticationMiddleware:
                             self.__set_user_session(user_data)
                             user_entity = self.user_service.find_user_by_clerk_id(user_id, True)
                             self.__update_user_session(user_entity)
+                            self.__ensure_session_audit(user_entity, user_id)
                         except Exception as e:
                             print(e.with_traceback(None))
                             raise e
@@ -80,6 +81,31 @@ class ClerkAuthenticationMiddleware:
            return
 
         raise BadRequestException("Can not update user session, initial data is invalid")
+
+    def __ensure_session_audit(self, user_model, clerk_auth_id: str):
+        """Open a session audit row when the user has no active (unended) login window."""
+        try:
+            from ifrs_metrics_engine.apps.audit.models import UserSessionAudit
+            from django.utils import timezone
+
+            has_open = UserSessionAudit.objects.filter(
+                user=user_model,
+                clerk_auth_id=clerk_auth_id,
+                end_time__isnull=True,
+                active=True,
+            ).exists()
+            if has_open:
+                return
+            UserSessionAudit.objects.create(
+                user=user_model,
+                clerk_auth_id=clerk_auth_id,
+                logged_in_at=timezone.now(),
+                end_time=None,
+                created_by=user_model,
+            )
+        except Exception as exc:
+            print(f"session audit start skipped: {exc}")
+
 
     def __set_user_session(self, user_data):
 

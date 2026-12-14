@@ -32,6 +32,8 @@ class Container(containers.DeclarativeContainer):
                                                      workspace_member_service=workspace_member_service)
 
     billing_service = providers.Factory("billing.billing_service.BillingService")
+    audit_service = providers.Factory("ifrs_metrics_engine.apps.audit.audit_service.AuditService")
+    analysis_service = providers.Factory("ifrs_metrics_engine.apps.analysis.analysis_service.AnalysisService")
 
     workspace_repository = providers.Factory(
         "ifrs_metrics_engine.apps.workspace.workspace_service.WorkspaceService",
