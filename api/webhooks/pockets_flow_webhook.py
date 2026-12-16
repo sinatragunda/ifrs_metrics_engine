@@ -4,6 +4,7 @@
 
 import hashlib
 import hmac
+import logging
 import os
 import time
 
@@ -21,16 +22,12 @@ PF_WEBHOOK_SECRET = os.environ.get("POCKETS_FLOW_SIGNING_SECRET", "")
 TOLERANCE_SECONDS = 5 * 60
 
 
+logger = logging.getLogger(__name__)
+
 #@csrf_exempt
 @api_view(["POST" ,"GET"])
 @renderer_classes([JSONRenderer])
 def handle_pockets_flow_webhook(request):
-
-    method = request.method
-
-    if method == "GET":
-        print("whose requesting this and why ? ")
-        return JsonResponse({"status": "ok"}, status=200)
 
     try:
         pockets_flow_payments_service: PocketsFlowPaymentsService = Container.pockets_flow_payments_service()
@@ -41,7 +38,27 @@ def handle_pockets_flow_webhook(request):
 
         payload = request.data
         event = payload.get("type")
-        pockets_flow_request = PocketsFlowRequest(event=event, payload=payload)
+
+        logger.info("========== INCOMING REQUEST ==========")
+
+        logger.info("Method: %s", request.method)
+        logger.info("Full URL: %s", request.build_absolute_uri())
+        logger.info("Path: %s", request.path)
+        logger.info("Query Params: %s", dict(request.query_params))
+        logger.info("GET Params: %s", dict(request.GET))
+        logger.info("POST Data: %s", request.data if hasattr(request, 'data') else None)
+
+        logger.info("======================================")
+
+
+        payment_intent_id  = request.query_params.get("paymentIntentId",None)
+        order_id = request.query_params.get("orderId",None)
+        print("payload is ",request.data)
+
+        print("params are ",dict(request.query_params)," and path is ",request.path,"payment intent id ", payment_intent_id ,"and order_id ", order_id ,"absolut url ", request.build_absolute_uri())
+
+        pockets_flow_request = PocketsFlowRequest(event=event, payload=payload ,payment_intent_id = payment_intent_id ,order_id = order_id)
+
         pockets_flow_payments_service.execute_event(pockets_flow_request)
 
         return JsonResponse({"status": "ok"}, status=200)

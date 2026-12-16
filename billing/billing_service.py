@@ -20,7 +20,6 @@ COLLABORATOR_ENTITLEMENTS = frozenset({"full", "grace"})
 # Expired/canceled: original owner keeps read access; collaborators do not.
 OWNER_READ_ENTITLEMENTS = frozenset({"full", "grace", "read_only"})
 
-
 class BillingService:
 
     def get_billing_history(self, user=None):
@@ -47,7 +46,7 @@ class BillingService:
     def get_billing_detail(self, invoice_id, user=None):
         owner = user or get_session_user().user_model
         invoice = (
-            Invoice.objects.filter(id=invoice_id, lines__subscription__owner_user=owner)
+            Invoice.objects.filter(number=invoice_id, lines__subscription__owner_user=owner)
             .prefetch_related(
                 Prefetch(
                     "lines",
@@ -68,13 +67,16 @@ class BillingService:
             raise NotFound(f"Billing record with id {invoice_id} was not found")
         return invoice
 
-    def get_active_subscription(self, user=None):
-        owner = user or get_session_user().user_model
+    def __get_active_subscription(self, user=None):
+
+        if user is None:
+            user = get_session_user_model()
+
         now = timezone.now()
 
         subscription = (
             Subscription.objects.filter(
-                owner_user=owner,
+                owner_user=user,
                 status__in=ACTIVE_SUBSCRIPTION_STATUSES,
                 period_end__gte=now,
             )
@@ -87,7 +89,7 @@ class BillingService:
             return subscription
 
         return (
-            Subscription.objects.filter(owner_user=owner)
+            Subscription.objects.filter(owner_user=user)
             .select_related("plan")
             .order_by("-period_end", "-id")
             .first()
@@ -96,7 +98,8 @@ class BillingService:
     def get_active_subscription_status(self, user=None):
         if user is None:
             user = get_session_user_model()
-        subscription = self.get_active_subscription(user=user)
+        subscription = self.__get_active_subscription(user=user)
+
         if not subscription:
             return {
                 "hasActiveSubscription": False,
@@ -111,12 +114,18 @@ class BillingService:
             and subscription.period_end >= now
         )
 
+        permissions = ["admin"]
+
         return {
             "hasActiveSubscription": is_active,
             "status": subscription.status,
             "entitlement": self.__entitlement_for(subscription, now),
             "subscription": subscription,
+            "permissions": permissions
         }
+
+    def get_payment_details(self, payment_intent_id):
+        return Payment.objects.filter(payment_intent_id=payment_intent_id).first()
 
     def entitlement_for_user(self, user=None):
         return self.get_active_subscription_status(user=user)["entitlement"]

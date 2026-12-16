@@ -72,6 +72,7 @@ class Invoice(BaseEntity):
         default=INVOICE_STATUS.DRAFT,
         null=False,
     )
+    order_id = models.CharField(null=True, max_length=64)
     issued_on = models.DateTimeField(null=False)
     due_on = models.DateField(null=False)
 
@@ -109,6 +110,10 @@ class Payment(BaseEntity):
         choices=PAYMENT_STATUS.choices,
         default=PAYMENT_STATUS.PENDING,
         null=False,
+    )
+    payment_intent_id = models.CharField(
+        max_length=64,
+        null=True,
     )
     method = models.CharField(max_length=64, null=False)
     provider_ref = models.CharField(max_length=255, null=True, blank=True)
@@ -175,7 +180,7 @@ class UsageEventSerializer(serializers.ModelSerializer):
 class BillingHistorySerializer(serializers.ModelSerializer):
     invoiceNumber = serializers.CharField(source="number", read_only=True)
     checkoutId = serializers.CharField(source="checkout_id", read_only=True)
-    issuedOn = serializers.DateField(source="issued_on", read_only=True)
+    issuedOn = serializers.DateTimeField(source="issued_on", read_only=True)
     dueOn = serializers.DateField(source="due_on", read_only=True)
     planName = serializers.SerializerMethodField()
     planType = serializers.SerializerMethodField()
@@ -234,7 +239,7 @@ class BillingHistorySerializer(serializers.ModelSerializer):
 class BillingDetailSerializer(serializers.ModelSerializer):
     invoiceNumber = serializers.CharField(source="number", read_only=True)
     checkoutId = serializers.CharField(source="checkout_id", read_only=True)
-    issuedOn = serializers.DateField(source="issued_on", read_only=True)
+    issuedOn = serializers.DateTimeField(source="issued_on", read_only=True)
     dueOn = serializers.DateField(source="due_on", read_only=True)
     invoice = serializers.SerializerMethodField()
     lines = serializers.SerializerMethodField()
@@ -290,6 +295,10 @@ class ActiveSubscriptionStatusSerializer(serializers.Serializer):
     graceUntil = serializers.SerializerMethodField()
     subscription = serializers.SerializerMethodField()
     plan = serializers.SerializerMethodField()
+    permissions  =serializers.SerializerMethodField()
+
+    def get_permissions(self, obj):
+        return obj.get_permissions()
 
     def get_planName(self, obj):
         subscription = obj.get("subscription")

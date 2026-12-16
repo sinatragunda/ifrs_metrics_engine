@@ -7,7 +7,7 @@ from billing.billing_service import BillingService
 from billing.models import (
     BillingHistorySerializer,
     BillingDetailSerializer,
-    ActiveSubscriptionStatusSerializer,
+    ActiveSubscriptionStatusSerializer, PaymentSerializer,
 )
 
 
@@ -30,6 +30,14 @@ def billing_detail(request, invoice_id, billing_service: BillingService = Provid
     invoice = billing_service.get_billing_detail(invoice_id)
     serializer = BillingDetailSerializer(invoice, many=False)
     return json_response(serializer, status=status.HTTP_200_OK)
+
+
+@api_view(["GET"])
+@inject
+def get_payment_details(request, payment_intent_id, billing_service: BillingService = Provide["billing_service"]):
+    payment = billing_service.get_payment_details(payment_intent_id)
+    serializer = PaymentSerializer(instance=payment, many=False)
+    return json_response(serializer ,status=status.HTTP_200_OK)
 
 
 @api_view(["GET"])

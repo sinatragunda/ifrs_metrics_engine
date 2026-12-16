@@ -1,8 +1,10 @@
 import uuid
+from typing import TYPE_CHECKING
 
 from django.core.validators import RegexValidator
 from django.db import models
 from rest_framework import serializers
+
 
 from ifrs_metrics_engine.utils import BaseEntity
 from ifrs_metrics_engine.utils.choices import USER_TYPE
@@ -29,3 +31,15 @@ class UserSerializer(serializers.ModelSerializer):
     class Meta:
         model = Users
         fields = '__all__'
+
+class UserAccountDetailsSerializer(serializers.Serializer):
+
+    def to_representation(self, instance):
+
+        from billing.models import ActiveSubscriptionStatusSerializer
+
+        context = self.context
+        return {
+            'userDetails': UserSerializer(instance=context.get('user_details')).data,
+            'subscriptionDetails': ActiveSubscriptionStatusSerializer(instance=context.get('subscription_details')).data
+        }

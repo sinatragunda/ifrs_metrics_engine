@@ -9,6 +9,7 @@ from decimal import Decimal
 from dependency_injector.wiring import Provide
 from django.utils import timezone
 
+
 from billing.models import (
     Plan,
     PlanSerializer,
@@ -19,6 +20,7 @@ from billing.models import (
     PaymentSerializer,
 )
 from boot_infrastructure.exceptions.custom_exceptions import BadRequestException
+from ifrs_metrics_engine.apps.users.models import Users
 from ifrs_metrics_engine.apps.users.user_service import UserService
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import (
@@ -60,8 +62,8 @@ class PocketsFlowPaymentsService:
         metadata = payload.get("metadata") or {}
         subcription_data = payload.get("subscription") or {}
 
-        print(payload)
-        print(metadata)
+        print("payload",payload)
+        print("metadata" ,metadata)
 
         event_id = payload.get("id")
         checkout_id = metadata.get("checkoutId") or payload.get("id")
@@ -101,6 +103,7 @@ class PocketsFlowPaymentsService:
             "status": INVOICE_STATUS.PAID,
             "issued_on": time_now.today(),
             "due_on": time_now.date(),
+            "order_id": pockets_flow_request.order_id
         })
         invoice_serializer.is_valid(raise_exception=True)
         invoice = invoice_serializer.save(created_by=user)
@@ -112,7 +115,7 @@ class PocketsFlowPaymentsService:
         for item in items:
             print(type(item))
             print(repr(item))
-            plan = self.__get_or_create_plan(item)
+            plan = self.__get_or_create_plan(item ,user=user)
             period_start = self.__resolve_period_start(user=user, plan=plan, now=time_now)
             period_end = period_start + timedelta(days=plan.duration_days)
             grace_until  = period_end + timedelta(days=GRACE_DAYS)
@@ -160,6 +163,7 @@ class PocketsFlowPaymentsService:
             "provider_ref": provider_ref,
             "failure_reason": None,
             "attempted_at": time_now,
+            "payment_intent_id": pockets_flow_request.payment_intent_id
         })
         payment_serializer.is_valid(raise_exception=True)
         payment = payment_serializer.save(created_by=user)
@@ -172,7 +176,7 @@ class PocketsFlowPaymentsService:
             "payment": payment,
         }
 
-    def __get_or_create_plan(self, item: dict) -> Plan:
+    def __get_or_create_plan(self, item: dict ,user : Users) -> Plan:
 
         name = item.get("name") or item.get("planName") or item.get("title") or item.get("id")
         if not name:
@@ -196,7 +200,7 @@ class PocketsFlowPaymentsService:
             "limits": limits,
         })
         plan_serializer.is_valid(raise_exception=True)
-        return plan_serializer.save(**get_serialization_context())
+        return plan_serializer.save(created_by = user)
 
     def __resolve_period_start(self, user, plan: Plan, now):
         current_subscription = (

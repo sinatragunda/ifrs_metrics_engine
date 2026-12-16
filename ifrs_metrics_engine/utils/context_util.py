@@ -19,7 +19,7 @@ def get_clerk_secret_key():
 def get_session_user(throws = True)-> UserSession:
     user_data = user_session_context_var.get()
     if not user_data:
-        raise Exception("No user data found")
+        raise Exception("No user data found in this session")
     if not user_data.user_model and throws:
         raise NotAuthenticatedWithLoginRequirement("User session expired or not authenticated")
 

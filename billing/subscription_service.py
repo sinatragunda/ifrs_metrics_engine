@@ -7,7 +7,6 @@ from datetime import timedelta
 from billing.models import Subscription
 from ifrs_metrics_engine.utils.choices import SUBSCRIPTION_STATUS
 
-
 class SubscriptionService:
 
     def __init__(self):
