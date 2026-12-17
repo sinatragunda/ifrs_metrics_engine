@@ -23,7 +23,7 @@ OWNER_READ_ENTITLEMENTS = frozenset({"full", "grace", "read_only"})
 class BillingService:
 
     def get_billing_history(self, user=None):
-        owner = user or get_session_user().user_model
+        owner = user or get_session_user_model()
         return (
             Invoice.objects.filter(lines__subscription__owner_user=owner)
             .prefetch_related(

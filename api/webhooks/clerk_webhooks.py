@@ -21,10 +21,9 @@ WEBHOOK_SECRET = os.environ.get('CLERK_SIGNING_SECRET')
 @csrf_exempt
 @api_view(['POST'])
 def webhooks_handler(request):
+
     try:
-
         from ifrs_metrics_engine.apps.users.user_service import UserService
-
         user_service : UserService= Container.user_service()
         webhook = Webhook(WEBHOOK_SECRET)
 

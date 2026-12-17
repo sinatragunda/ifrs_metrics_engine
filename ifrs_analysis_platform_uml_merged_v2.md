@@ -83,6 +83,7 @@ class Subscription {
   +uuid id
   +uuid owner_user_id
   +uuid plan_id
+  +string event_id
   +enum status
   +datetime period_start
   +datetime period_end
@@ -96,6 +97,7 @@ class Invoice {
   +string number
   +decimal amount
   +decimal tax
+  +string provider_ref
   +string currency
   +enum status
   +date issued_on
@@ -118,7 +120,7 @@ class Payment {
   +decimal amount
   +enum status
   +string method
-  +string provider_ref
+  +string provider_ref(event_id)
   +string failure_reason
   +datetime attempted_at
 }
@@ -149,6 +151,7 @@ Project "1" <-- "*" ProjectMember
 Workspace "1" <-- "*" Invitation
 Invitation "1" <-- "1" ProjectMember
 Invitation "1" <-- "1" WorkspaceMember
+Subscription "" -- ""  Payment : linked by event_id and provider_ref
 
 Plan "1" --> "1" Subscription
 Subscription "1" --> "1" InvoiceLine
@@ -237,6 +240,7 @@ class AssumptionSet {
   +uuid id
   +string name
   +json values
+  +enum assumption_set_type
 }
 
 class Algorithm {
@@ -249,6 +253,8 @@ class AnalysisRun {
   +uuid id
   +json parameters
   +enum status
+  +uuid project_id
+  +uuid assumption_set_id
   +uuid triggered_by
   +datetime started_at
   +datetime finished_at

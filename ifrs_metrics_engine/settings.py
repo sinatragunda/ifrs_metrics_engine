@@ -99,7 +99,7 @@ AUTH_EXEMPT_URIS = [
     r"^payments/success/?$",    # /users/login
     r"^billing/payments/?$",
     r"^payments/error/?$",    # /users/login
-    r"^billing/confirm-payment/?$",    # /billing/confirm-payment
+    r"^billing/confirm-payment/[^/]+/?$",    # /billing/confirm-payment
     r"^billing/webhooks/?$",    # /billing/webhooks
     r"^webhooks/?$",    # /users/login
     r"^confirm_invitation/?$",        # /plugins

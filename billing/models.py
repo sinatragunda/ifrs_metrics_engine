@@ -285,6 +285,7 @@ class BillingDetailSerializer(serializers.ModelSerializer):
 
 
 class ActiveSubscriptionStatusSerializer(serializers.Serializer):
+
     hasActiveSubscription = serializers.BooleanField()
     status = serializers.CharField(allow_null=True)
     entitlement = serializers.CharField()
@@ -295,10 +296,10 @@ class ActiveSubscriptionStatusSerializer(serializers.Serializer):
     graceUntil = serializers.SerializerMethodField()
     subscription = serializers.SerializerMethodField()
     plan = serializers.SerializerMethodField()
-    permissions  =serializers.SerializerMethodField()
+    permissions = serializers.SerializerMethodField()
 
     def get_permissions(self, obj):
-        return obj.get_permissions()
+        return obj.get("permissions")
 
     def get_planName(self, obj):
         subscription = obj.get("subscription")

@@ -12,6 +12,11 @@ class ACCESS_SCOPES(models.TextChoices):
     EDITOR = "editor", "Editor"
     READ_WRITE = "read_write", "Read Write"
 
+
+class ASSUMPTION_SET_TYPE(models.TextChoices):
+    TEMPLATE = "template", "Template"
+    CUSTOM = "custom", "Custom"
+
 class SCHEDULING_OPTIONS(models.TextChoices):
     DAILY = "daily", "Daily",
     WEEKLY = "weekly", "Weekly",

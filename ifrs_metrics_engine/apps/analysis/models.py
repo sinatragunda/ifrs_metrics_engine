@@ -8,7 +8,7 @@ from ifrs_metrics_engine.utils.choices import (
     ANALYSIS_RUN_STATUS,
     IFRS_STANDARD,
     POSTING_BATCH_STATUS,
-    REPORTING_PERIOD_STATUS,
+    REPORTING_PERIOD_STATUS, ASSUMPTION_SET_TYPE,
 )
 
 
@@ -33,6 +33,7 @@ class ReportingPeriod(BaseEntity):
 class AssumptionSet(BaseEntity):
     name = models.CharField(max_length=255, null=False)
     values = models.JSONField(default=dict)
+    assumption_set_type = models.CharField(max_length=32, choices=ASSUMPTION_SET_TYPE.choices, null=False)
 
     class Meta:
         db_table = "assumption_set"

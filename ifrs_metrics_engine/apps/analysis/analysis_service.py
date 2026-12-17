@@ -12,7 +12,7 @@ from ifrs_metrics_engine.apps.dataset.models import DatasetVersion
 from ifrs_metrics_engine.apps.project.models import Project
 from ifrs_metrics_engine.utils.annotations import atomic_op
 from ifrs_metrics_engine.utils.choices import ANALYSIS_RUN_STATUS, REPORTING_PERIOD_STATUS
-from ifrs_metrics_engine.utils.context_util import get_session_user
+from ifrs_metrics_engine.utils.context_util import get_session_user, get_session_user_model
 
 
 class AnalysisService:
@@ -49,7 +49,7 @@ class AnalysisService:
 
     @atomic_op
     def create_run(self, payload: dict) -> AnalysisRun:
-        user = get_session_user().user_model
+        user = get_session_user_model()
         project = Project.objects.filter(id=payload["projectId"], active=True).first()
         if not project:
             raise NotFound(f"Project {payload['projectId']} was not found")
@@ -84,8 +84,10 @@ class AnalysisService:
             finished_at=None,
             created_by=user,
         )
+
         if versions:
             run.inputs.set(versions)
+
         return (
             AnalysisRun.objects.filter(id=run.id)
             .select_related("algorithm", "project", "reporting_period", "assumption_set", "triggered_by")

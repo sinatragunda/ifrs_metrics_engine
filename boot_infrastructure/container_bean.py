@@ -9,6 +9,7 @@ from dependency_injector.containers import WiringConfiguration
 
 
 CLOUD_STORAGE_SERVICE_PROVIDER = os.environ['CLOUD_STORAGE_SERVICE']
+PAYMENTS_PROVIDER = os.environ['PAYMENTS_PROVIDER']
 
 class Container(containers.DeclarativeContainer):
     wiring_config = WiringConfiguration(
@@ -24,6 +25,11 @@ class Container(containers.DeclarativeContainer):
         lambda : CLOUD_STORAGE_SERVICE_PROVIDER,
         CLOUD_FARE = cloud_fare_storage_service,
         CONTABO = contabo_storage_service)
+
+    pocketsflow_payments_service = providers.Factory("billing.payments.pockets_flow_payments_service.PocketsFlowPaymentsService")
+    payments_service = providers.Selector(
+        lambda : PAYMENTS_PROVIDER,
+        POCKETS_FLOW = pocketsflow_payments_service)
 
 
     dataset_service = providers.Factory("ifrs_metrics_engine.apps.dataset.dataset_service.DatasetService" ,cloud_storage_service=cloud_storage_service)
